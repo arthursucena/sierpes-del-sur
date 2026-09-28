@@ -1,8 +1,10 @@
 import { createBrowserRouter } from 'react-router-dom';
 
 import { PublicLayout } from '../components/layout/PublicLayout';
+import { AdminRoute } from '../features/auth/components/AdminRoute';
 import { ProtectedRoute } from '../features/auth/components/ProtectedRoute';
 import { AboutPage } from '../pages/AboutPage';
+import { AdminPage } from '../pages/AdminPage';
 import { EventsPage } from '../pages/EventsPage';
 import { HomePage } from '../pages/HomePage';
 import { LoginPage } from '../pages/LoginPage';
@@ -34,6 +36,15 @@ export const router = createBrowserRouter([
       {
         path: '/mi-legajo',
         element: <MemberProfilePage />,
+      },
+      {
+        element: <AdminRoute />,
+        children: [
+          {
+            path: '/admin',
+            element: <AdminPage />,
+          },
+        ],
       },
     ],
   },
