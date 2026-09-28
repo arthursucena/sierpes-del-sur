@@ -72,6 +72,7 @@ service cloud.firestore {
           'description',
           'startsAt',
           'endsAt',
+          'timeZone',
           'locationName',
           'address',
           'coverImageUrl',
@@ -86,6 +87,8 @@ service cloud.firestore {
         && request.resource.data.summary.size() > 0
         && request.resource.data.startsAt is string
         && request.resource.data.startsAt.size() > 0
+        && request.resource.data.timeZone is string
+        && request.resource.data.timeZone.size() > 0
         && request.resource.data.status in [
           'draft',
           'published',

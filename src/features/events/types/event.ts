@@ -8,6 +8,7 @@ export interface Event {
   description?: string;
   startsAt: string;
   endsAt?: string;
+  timeZone: string;
   locationName?: string;
   address?: string;
   coverImageUrl?: string;

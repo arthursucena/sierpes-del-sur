@@ -10,6 +10,7 @@ import {
 
 import { firestore } from '../../../services/firebase/firestore';
 import type { CreateEventInput, Event, EventStatus } from '../types/event';
+import { DEFAULT_EVENT_TIME_ZONE } from '../utils/eventDateTime';
 
 function isEventStatus(value: unknown): value is EventStatus {
   return (
@@ -38,6 +39,10 @@ function parseEvent(snapshot: DocumentSnapshot<DocumentData>): Event {
 
   if (typeof data.startsAt !== 'string') {
     throw new Error(`Invalid event startsAt: ${typeof data.startsAt}`);
+  }
+
+  if (typeof data.timeZone !== 'string' || !data.timeZone.trim()) {
+    throw new Error(`Invalid event timeZone: ${String(data.timeZone)}`);
   }
 
   if (!isEventStatus(data.status)) {
@@ -74,6 +79,7 @@ function parseEvent(snapshot: DocumentSnapshot<DocumentData>): Event {
     slug: data.slug,
     summary: data.summary,
     startsAt: data.startsAt,
+    timeZone: data.timeZone,
     status: data.status,
     isFlagship: data.isFlagship,
     ...(typeof data.description === 'string' ? { description: data.description } : {}),
@@ -108,6 +114,7 @@ export async function createEvent(input: CreateEventInput): Promise<string> {
     slug: input.slug.trim().toLowerCase(),
     summary: input.summary.trim(),
     startsAt: input.startsAt,
+    timeZone: input.timeZone || DEFAULT_EVENT_TIME_ZONE,
     status: input.status,
     isFlagship: input.isFlagship,
     ...(optionalText(input.description) !== undefined

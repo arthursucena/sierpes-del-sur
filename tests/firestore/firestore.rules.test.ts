@@ -322,7 +322,26 @@ describe('Firestore security rules', () => {
         slug: 'nuevo-evento',
         summary: 'Descripción breve del evento.',
         startsAt: '2026-12-05T18:00',
+        timeZone: 'America/Argentina/Cordoba',
         locationName: 'Sierpes del Sur',
+        status: 'draft',
+        isFlagship: false,
+      }),
+    );
+  });
+
+  test('an admin cannot create an event without a time zone', async () => {
+    await seedData();
+    const db = testEnvironment
+      .authenticatedContext('arthur-uid', { email_verified: true })
+      .firestore();
+
+    await assertFails(
+      setDoc(doc(db, 'events', 'event-without-time-zone'), {
+        title: 'Evento sin zona horaria',
+        slug: 'evento-sin-zona-horaria',
+        summary: 'Debe ser rechazado por el contrato de eventos.',
+        startsAt: '2026-12-05T18:00',
         status: 'draft',
         isFlagship: false,
       }),
@@ -341,6 +360,7 @@ describe('Firestore security rules', () => {
         slug: 'evento-no-autorizado',
         summary: 'No debería poder crearse.',
         startsAt: '2026-12-05T18:00',
+        timeZone: 'America/Argentina/Cordoba',
         status: 'draft',
         isFlagship: false,
       }),

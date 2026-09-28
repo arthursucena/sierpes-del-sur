@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 
 import { createEvent } from '../services/eventService';
 import type { CreateEventInput, EventStatus } from '../types/event';
+import { DEFAULT_EVENT_TIME_ZONE } from '../utils/eventDateTime';
 
 interface EventFormProps {
   onCreated: () => Promise<void>;
@@ -68,6 +69,7 @@ export function EventForm({ onCreated }: EventFormProps) {
       slug,
       summary,
       startsAt: form.startsAt,
+      timeZone: DEFAULT_EVENT_TIME_ZONE,
       status: form.status,
       isFlagship: form.isFlagship,
       ...(form.description.trim() ? { description: form.description.trim() } : {}),

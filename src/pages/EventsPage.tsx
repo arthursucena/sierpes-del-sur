@@ -1,17 +1,5 @@
 import { usePublishedEvents } from '../features/events/hooks/usePublishedEvents';
-
-function formatEventDate(value: string): string {
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-
-  return new Intl.DateTimeFormat('es-AR', {
-    dateStyle: 'long',
-    timeStyle: 'short',
-  }).format(date);
-}
+import { formatEventDateTime } from '../features/events/utils/eventDateTime';
 
 export function EventsPage() {
   const { events, loading, error } = usePublishedEvents();
@@ -41,7 +29,7 @@ export function EventsPage() {
               <dl>
                 <div>
                   <dt>Inicio</dt>
-                  <dd>{formatEventDate(event.startsAt)}</dd>
+                  <dd>{formatEventDateTime(event.startsAt)}</dd>
                 </div>
 
                 {event.locationName && (
