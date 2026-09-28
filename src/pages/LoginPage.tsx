@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 
 import { useAuth } from '../features/auth/hooks/useAuth';
 import { signIn } from '../features/auth/services/authService';
@@ -30,8 +30,11 @@ export function LoginPage() {
     setError(null);
 
     try {
-      await signIn(email.trim(), password);
-      navigate(destination, { replace: true });
+      const credential = await signIn(email.trim(), password);
+
+      navigate(credential.user.emailVerified ? destination : '/verificar-correo', {
+        replace: true,
+      });
     } catch {
       setError('No pudimos iniciar sesión. Revisá tu correo y contraseña.');
     } finally {
@@ -44,7 +47,7 @@ export function LoginPage() {
   }
 
   if (user) {
-    return <Navigate to="/mi-legajo" replace />;
+    return <Navigate to={user.emailVerified ? '/mi-legajo' : '/verificar-correo'} replace />;
   }
 
   return (
@@ -87,6 +90,10 @@ export function LoginPage() {
             {submitting ? 'Ingresando...' : 'Ingresar'}
           </button>
         </form>
+
+        <p>
+          ¿Todavía no tenés una cuenta? <Link to="/registro">Crear cuenta</Link>
+        </p>
       </section>
     </main>
   );

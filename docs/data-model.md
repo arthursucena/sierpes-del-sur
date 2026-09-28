@@ -48,6 +48,10 @@ Authentication identity and club membership are related but distinct.
 An authenticated account may reference a member record. Application roles
 control access to authenticated and administrative functionality.
 
+A member record does not require an authentication account. Administrators may
+register club members independently from granting access to the application.
+Creating a member must not implicitly create credentials or application roles.
+
 ## Future integrations
 
 RFID attendance should create or update participation records rather than
@@ -55,3 +59,20 @@ introducing a parallel attendance model.
 
 Campaign archives and broader VTT functionality are intentionally outside the
 initial website domain.
+
+## Member account linking
+
+A `Member` is the stable club identity. An `Account` is an authentication and authorization
+identity.
+
+A member may exist without an account. Creating an account does not create membership.
+
+A member account link requires ownership of a verified email address matching the member
+record. The client must not be able to assign itself an arbitrary `memberId` or application
+role.
+
+The final link must be established through a trusted server-side operation and must prevent
+multiple accounts from claiming the same member.
+
+If multiple member records share the same email, automatic linking must stop and require
+administrative resolution.

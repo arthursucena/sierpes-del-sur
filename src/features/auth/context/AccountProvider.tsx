@@ -24,7 +24,7 @@ export function AccountProvider({ children }: AccountProviderProps) {
         return;
       }
 
-      if (!user) {
+      if (!user || !user.emailVerified) {
         if (active) {
           setAccount(null);
           setError(null);

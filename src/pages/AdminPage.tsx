@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { useAccount } from '../features/auth/hooks/useAccount';
+import { MemberForm } from '../features/members/components/MemberForm';
 import { getMembers } from '../features/members/services/memberService';
 import type { Member } from '../features/members/types/member';
 
@@ -14,15 +15,13 @@ export function AdminPage() {
   useEffect(() => {
     let active = true;
 
-    async function loadMembers() {
+    async function loadInitialMembers() {
       try {
-        setLoading(true);
-        setError(null);
-
         const memberRecords = await getMembers();
 
         if (active) {
           setMembers(memberRecords);
+          setError(null);
         }
       } catch (loadError) {
         console.error('Error loading members:', loadError);
@@ -37,18 +36,37 @@ export function AdminPage() {
       }
     }
 
-    void loadMembers();
+    void loadInitialMembers();
 
     return () => {
       active = false;
     };
   }, []);
 
+  async function refreshMembers() {
+    try {
+      const memberRecords = await getMembers();
+      setMembers(memberRecords);
+      setError(null);
+    } catch (loadError) {
+      console.error('Error refreshing members:', loadError);
+      setError('El legajo fue creado, pero no pudimos actualizar el padrón.');
+    }
+  }
+
   return (
     <main className="page-shell">
       <p className="eyebrow">Administración</p>
       <h1>Sierpes del Sur</h1>
       <p className="intro">Sesión administrativa activa para {account?.email}.</p>
+
+      <section aria-labelledby="new-member-heading">
+        <h2 id="new-member-heading">Nuevo miembro</h2>
+        <p>
+          Crear un legajo registra a la persona en Sierpes del Sur. No crea una cuenta de acceso.
+        </p>
+        <MemberForm onCreated={refreshMembers} />
+      </section>
 
       <section aria-labelledby="members-heading">
         <h2 id="members-heading">Miembros</h2>

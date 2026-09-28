@@ -12,6 +12,13 @@ export interface Member {
   avatarUrl?: string;
 }
 
+export interface CreateMemberInput {
+  displayName: string;
+  email: string;
+  status: MemberStatus;
+  joinedAt: string;
+}
+
 export interface MemberParticipation {
   id: string;
   memberId: string;

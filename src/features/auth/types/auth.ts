@@ -6,3 +6,11 @@ export interface AuthenticatedUser {
   memberId?: string;
   role: AppRole;
 }
+
+export interface RegistrationInput {
+  email: string;
+  password: string;
+}
+
+export type AccountLinkStatus =
+  'unverified-email' | 'no-member' | 'duplicate-member' | 'ready' | 'linked';

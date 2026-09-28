@@ -67,14 +67,18 @@ async function seedData() {
 describe('Firestore security rules', () => {
   test('an authenticated user can read their own account', async () => {
     await seedData();
-    const db = testEnvironment.authenticatedContext('arthur-uid').firestore();
+    const db = testEnvironment
+      .authenticatedContext('arthur-uid', { email_verified: true })
+      .firestore();
 
     await assertSucceeds(getDoc(doc(db, 'accounts', 'arthur-uid')));
   });
 
   test('an authenticated user cannot read another account', async () => {
     await seedData();
-    const db = testEnvironment.authenticatedContext('arthur-uid').firestore();
+    const db = testEnvironment
+      .authenticatedContext('arthur-uid', { email_verified: true })
+      .firestore();
 
     await assertFails(getDoc(doc(db, 'accounts', 'other-uid')));
   });
@@ -86,37 +90,130 @@ describe('Firestore security rules', () => {
     await assertFails(getDoc(doc(db, 'accounts', 'arthur-uid')));
   });
 
+  test('an authenticated user with an unverified email cannot read their account', async () => {
+    await seedData();
+    const db = testEnvironment
+      .authenticatedContext('arthur-uid', { email_verified: false })
+      .firestore();
+
+    await assertFails(getDoc(doc(db, 'accounts', 'arthur-uid')));
+  });
+
+  test('an authenticated user with an unverified email cannot read their member record', async () => {
+    await seedData();
+    const db = testEnvironment
+      .authenticatedContext('arthur-uid', { email_verified: false })
+      .firestore();
+
+    await assertFails(getDoc(doc(db, 'members', 'arthur-member')));
+  });
+
   test('a member can read their own member record', async () => {
     await seedData();
-    const db = testEnvironment.authenticatedContext('arthur-uid').firestore();
+    const db = testEnvironment
+      .authenticatedContext('arthur-uid', { email_verified: true })
+      .firestore();
 
     await assertSucceeds(getDoc(doc(db, 'members', 'arthur-member')));
   });
 
   test('a regular member cannot read another member record', async () => {
     await seedData();
-    const db = testEnvironment.authenticatedContext('other-uid').firestore();
+    const db = testEnvironment
+      .authenticatedContext('other-uid', { email_verified: true })
+      .firestore();
 
     await assertFails(getDoc(doc(db, 'members', 'arthur-member')));
   });
 
   test('an admin can list member records', async () => {
     await seedData();
-    const db = testEnvironment.authenticatedContext('arthur-uid').firestore();
+    const db = testEnvironment
+      .authenticatedContext('arthur-uid', { email_verified: true })
+      .firestore();
 
     await assertSucceeds(getDocs(collection(db, 'members')));
   });
 
   test('a regular member cannot list member records', async () => {
     await seedData();
-    const db = testEnvironment.authenticatedContext('other-uid').firestore();
+    const db = testEnvironment
+      .authenticatedContext('other-uid', { email_verified: true })
+      .firestore();
 
     await assertFails(getDocs(collection(db, 'members')));
   });
 
+  test('an admin can create a valid member record', async () => {
+    await seedData();
+    const db = testEnvironment
+      .authenticatedContext('arthur-uid', { email_verified: true })
+      .firestore();
+
+    await assertSucceeds(
+      setDoc(doc(db, 'members', 'new-member'), {
+        displayName: 'New Member',
+        email: 'new@example.com',
+        status: 'active',
+        joinedAt: '2026-09-28',
+      }),
+    );
+  });
+
+  test('a regular member cannot create a member record', async () => {
+    await seedData();
+    const db = testEnvironment
+      .authenticatedContext('other-uid', { email_verified: true })
+      .firestore();
+
+    await assertFails(
+      setDoc(doc(db, 'members', 'new-member'), {
+        displayName: 'New Member',
+        email: 'new@example.com',
+        status: 'active',
+        joinedAt: '2026-09-28',
+      }),
+    );
+  });
+
+  test('an admin cannot create a member with unexpected fields', async () => {
+    await seedData();
+    const db = testEnvironment
+      .authenticatedContext('arthur-uid', { email_verified: true })
+      .firestore();
+
+    await assertFails(
+      setDoc(doc(db, 'members', 'invalid-member'), {
+        displayName: 'Invalid Member',
+        email: 'invalid@example.com',
+        status: 'active',
+        joinedAt: '2026-09-28',
+        role: 'admin',
+      }),
+    );
+  });
+
+  test('an admin cannot create a member with an invalid status', async () => {
+    await seedData();
+    const db = testEnvironment
+      .authenticatedContext('arthur-uid', { email_verified: true })
+      .firestore();
+
+    await assertFails(
+      setDoc(doc(db, 'members', 'invalid-status-member'), {
+        displayName: 'Invalid Member',
+        email: 'invalid@example.com',
+        status: 'banned',
+        joinedAt: '2026-09-28',
+      }),
+    );
+  });
+
   test('a client cannot promote their account to admin', async () => {
     await seedData();
-    const db = testEnvironment.authenticatedContext('other-uid').firestore();
+    const db = testEnvironment
+      .authenticatedContext('other-uid', { email_verified: true })
+      .firestore();
 
     await assertFails(
       setDoc(
@@ -133,7 +230,9 @@ describe('Firestore security rules', () => {
 
   test('a client cannot write member records', async () => {
     await seedData();
-    const db = testEnvironment.authenticatedContext('arthur-uid').firestore();
+    const db = testEnvironment
+      .authenticatedContext('arthur-uid', { email_verified: true })
+      .firestore();
 
     await assertFails(
       setDoc(

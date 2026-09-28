@@ -6,8 +6,14 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function isEmailVerified() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true;
+    }
+
     function isOwnAccount(uid) {
-      return isSignedIn() && request.auth.uid == uid;
+      return isEmailVerified()
+        && request.auth.uid == uid;
     }
 
     function currentAccount() {
@@ -15,12 +21,12 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isSignedIn()
+      return isEmailVerified()
         && currentAccount().data.role == 'admin';
     }
 
     function hasMemberIdentity() {
-      return isSignedIn()
+      return isEmailVerified()
         && currentAccount().data.memberId is string;
     }
 
@@ -36,7 +42,23 @@ service cloud.firestore {
 
     match /members/{memberId} {
       allow read: if isOwnMember(memberId) || isAdmin();
-      allow write: if false;
+
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly([
+          'displayName',
+          'email',
+          'status',
+          'joinedAt'
+        ])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() > 0
+        && request.resource.data.email is string
+        && request.resource.data.email.size() > 0
+        && request.resource.data.status in ['active', 'inactive']
+        && request.resource.data.joinedAt is string
+        && request.resource.data.joinedAt.size() > 0;
+
+      allow update, delete: if false;
     }
 
     match /{document=**} {

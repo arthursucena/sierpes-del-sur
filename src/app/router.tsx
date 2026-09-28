@@ -11,7 +11,9 @@ import { LoginPage } from '../pages/LoginPage';
 import { MemberProfilePage } from '../pages/MemberProfilePage';
 import { MerchandisePage } from '../pages/MerchandisePage';
 import { NotFoundPage } from '../pages/NotFoundPage';
+import { RegisterPage } from '../pages/RegisterPage';
 import { RosarioJuegaRolPage } from '../pages/RosarioJuegaRolPage';
+import { VerifyEmailPage } from '../pages/VerifyEmailPage';
 import { WeeklyTablesPage } from '../pages/WeeklyTablesPage';
 
 export const router = createBrowserRouter([
@@ -29,6 +31,14 @@ export const router = createBrowserRouter([
   {
     path: '/ingresar',
     element: <LoginPage />,
+  },
+  {
+    path: '/registro',
+    element: <RegisterPage />,
+  },
+  {
+    path: '/verificar-correo',
+    element: <VerifyEmailPage />,
   },
   {
     element: <ProtectedRoute />,

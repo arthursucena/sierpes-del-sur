@@ -1,4 +1,5 @@
 import {
+  addDoc,
   collection,
   doc,
   getDoc,
@@ -8,7 +9,7 @@ import {
 } from 'firebase/firestore';
 
 import { firestore } from '../../../services/firebase/firestore';
-import type { Member } from '../types/member';
+import type { CreateMemberInput, Member } from '../types/member';
 
 function isMemberStatus(value: unknown): value is Member['status'] {
   return value === 'active' || value === 'inactive';
@@ -66,4 +67,15 @@ export async function getMembers(): Promise<Member[]> {
 
     return member;
   });
+}
+
+export async function createMember(input: CreateMemberInput): Promise<string> {
+  const reference = await addDoc(collection(firestore, 'members'), {
+    displayName: input.displayName.trim(),
+    email: input.email.trim().toLowerCase(),
+    status: input.status,
+    joinedAt: input.joinedAt,
+  });
+
+  return reference.id;
 }

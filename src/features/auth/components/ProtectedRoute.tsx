@@ -14,5 +14,9 @@ export function ProtectedRoute() {
     return <Navigate to="/ingresar" replace state={{ from: location }} />;
   }
 
+  if (!user.emailVerified) {
+    return <Navigate to="/verificar-correo" replace />;
+  }
+
   return <Outlet />;
 }
