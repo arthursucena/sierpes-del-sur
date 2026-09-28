@@ -14,3 +14,5 @@ export interface Event {
   status: EventStatus;
   isFlagship: boolean;
 }
+
+export type CreateEventInput = Omit<Event, 'id'>;

@@ -6,7 +6,7 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { collection, doc, getDoc, getDocs, setDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, query, setDoc, where } from 'firebase/firestore';
 import { afterAll, afterEach, beforeAll, describe, test } from 'vitest';
 
 const PROJECT_ID = 'sierpes-del-sur';
@@ -60,6 +60,24 @@ async function seedData() {
       email: 'other@example.com',
       status: 'active',
       joinedAt: '2026-09-27',
+    });
+
+    await setDoc(doc(db, 'events', 'published-event'), {
+      title: 'Evento publicado',
+      slug: 'evento-publicado',
+      summary: 'Un evento visible para todo el mundo.',
+      startsAt: '2026-10-10T18:00',
+      status: 'published',
+      isFlagship: false,
+    });
+
+    await setDoc(doc(db, 'events', 'draft-event'), {
+      title: 'Evento borrador',
+      slug: 'evento-borrador',
+      summary: 'Un evento que todavía no es público.',
+      startsAt: '2026-11-10T18:00',
+      status: 'draft',
+      isFlagship: false,
     });
   });
 }
@@ -242,6 +260,90 @@ describe('Firestore security rules', () => {
         },
         { merge: true },
       ),
+    );
+  });
+
+  test('an unauthenticated visitor can read a published event', async () => {
+    await seedData();
+    const db = testEnvironment.unauthenticatedContext().firestore();
+
+    await assertSucceeds(getDoc(doc(db, 'events', 'published-event')));
+  });
+
+  test('an unauthenticated visitor cannot read a draft event', async () => {
+    await seedData();
+    const db = testEnvironment.unauthenticatedContext().firestore();
+
+    await assertFails(getDoc(doc(db, 'events', 'draft-event')));
+  });
+
+  test('a public query can list published events when filtered by status', async () => {
+    await seedData();
+    const db = testEnvironment.unauthenticatedContext().firestore();
+    const publishedEvents = query(collection(db, 'events'), where('status', '==', 'published'));
+
+    await assertSucceeds(getDocs(publishedEvents));
+  });
+
+  test('an unauthenticated visitor cannot list events without a published filter', async () => {
+    await seedData();
+    const db = testEnvironment.unauthenticatedContext().firestore();
+
+    await assertFails(getDocs(collection(db, 'events')));
+  });
+
+  test('an admin can read draft events', async () => {
+    await seedData();
+    const db = testEnvironment
+      .authenticatedContext('arthur-uid', { email_verified: true })
+      .firestore();
+
+    await assertSucceeds(getDoc(doc(db, 'events', 'draft-event')));
+  });
+
+  test('an admin can list all events', async () => {
+    await seedData();
+    const db = testEnvironment
+      .authenticatedContext('arthur-uid', { email_verified: true })
+      .firestore();
+
+    await assertSucceeds(getDocs(collection(db, 'events')));
+  });
+
+  test('an admin can create a valid event', async () => {
+    await seedData();
+    const db = testEnvironment
+      .authenticatedContext('arthur-uid', { email_verified: true })
+      .firestore();
+
+    await assertSucceeds(
+      setDoc(doc(db, 'events', 'new-event'), {
+        title: 'Nuevo evento',
+        slug: 'nuevo-evento',
+        summary: 'Descripción breve del evento.',
+        startsAt: '2026-12-05T18:00',
+        locationName: 'Sierpes del Sur',
+        status: 'draft',
+        isFlagship: false,
+      }),
+    );
+  });
+
+  test('a regular member cannot create an event', async () => {
+    await seedData();
+    const db = testEnvironment
+      .authenticatedContext('other-uid', { email_verified: true })
+      .firestore();
+
+    await assertFails(
+      setDoc(doc(db, 'events', 'member-event'), {
+        title: 'Evento no autorizado',
+        slug: 'evento-no-autorizado',
+        summary: 'No debería poder crearse.',
+        startsAt: '2026-12-05T18:00',
+        status: 'draft',
+        isFlagship: false,
+      }),
     );
   });
 });

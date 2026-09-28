@@ -61,6 +61,62 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    match /events/{eventId} {
+      allow read: if resource.data.status == 'published' || isAdmin();
+
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly([
+          'title',
+          'slug',
+          'summary',
+          'description',
+          'startsAt',
+          'endsAt',
+          'locationName',
+          'address',
+          'coverImageUrl',
+          'status',
+          'isFlagship'
+        ])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.slug is string
+        && request.resource.data.slug.size() > 0
+        && request.resource.data.summary is string
+        && request.resource.data.summary.size() > 0
+        && request.resource.data.startsAt is string
+        && request.resource.data.startsAt.size() > 0
+        && request.resource.data.status in [
+          'draft',
+          'published',
+          'cancelled',
+          'completed'
+        ]
+        && request.resource.data.isFlagship is bool
+        && (
+          !request.resource.data.keys().hasAny(['description'])
+          || request.resource.data.description is string
+        )
+        && (
+          !request.resource.data.keys().hasAny(['endsAt'])
+          || request.resource.data.endsAt is string
+        )
+        && (
+          !request.resource.data.keys().hasAny(['locationName'])
+          || request.resource.data.locationName is string
+        )
+        && (
+          !request.resource.data.keys().hasAny(['address'])
+          || request.resource.data.address is string
+        )
+        && (
+          !request.resource.data.keys().hasAny(['coverImageUrl'])
+          || request.resource.data.coverImageUrl is string
+        );
+
+      allow update, delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
