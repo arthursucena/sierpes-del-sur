@@ -1,0 +1,41 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwnAccount(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function currentAccount() {
+      return get(/databases/$(database)/documents/accounts/$(request.auth.uid));
+    }
+
+    function hasMemberIdentity() {
+      return isSignedIn()
+        && currentAccount().data.memberId is string;
+    }
+
+    function isOwnMember(memberId) {
+      return hasMemberIdentity()
+        && currentAccount().data.memberId == memberId;
+    }
+
+    match /accounts/{uid} {
+      allow read: if isOwnAccount(uid);
+      allow write: if false;
+    }
+
+    match /members/{memberId} {
+      allow read: if isOwnMember(memberId);
+      allow write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
