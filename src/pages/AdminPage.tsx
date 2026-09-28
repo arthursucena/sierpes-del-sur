@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { useAccount } from '../features/auth/hooks/useAccount';
+import { EventAdminSection } from '../features/events/components/EventAdminSection';
 import { MemberForm } from '../features/members/components/MemberForm';
 import { getMembers } from '../features/members/services/memberService';
 import type { Member } from '../features/members/types/member';
@@ -100,6 +101,8 @@ export function AdminPage() {
           </table>
         )}
       </section>
+
+      <EventAdminSection />
     </main>
   );
 }
