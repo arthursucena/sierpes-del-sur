@@ -1,5 +1,12 @@
-import { getFirestore } from 'firebase/firestore';
+import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore';
 
 import { firebaseApp } from './app';
 
 export const firestore = getFirestore(firebaseApp);
+
+if (
+  import.meta.env.DEV &&
+  import.meta.env.VITE_USE_FIREBASE_EMULATORS === 'true'
+) {
+  connectFirestoreEmulator(firestore, '127.0.0.1', 8080);
+}

@@ -1,9 +1,10 @@
 import { createContext } from 'react';
 
-import type { AuthenticatedUser } from '../types/auth';
+import type { AccountLinkStatus, AuthenticatedUser } from '../types/auth';
 
 export interface AccountContextValue {
   account: AuthenticatedUser | null;
+  linkStatus: AccountLinkStatus;
   loading: boolean;
   error: string | null;
 }

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { useAuth } from '../hooks/useAuth';
+import { linkCurrentAccount } from '../services/accountLinkService';
 import { getAccount } from '../services/accountService';
-import type { AuthenticatedUser } from '../types/auth';
+import type { AccountLinkStatus, AuthenticatedUser } from '../types/auth';
 import { AccountContext } from './AccountContext';
 
 interface AccountProviderProps {
@@ -13,6 +14,7 @@ export function AccountProvider({ children }: AccountProviderProps) {
   const { user, loading: authLoading } = useAuth();
 
   const [account, setAccount] = useState<AuthenticatedUser | null>(null);
+  const [linkStatus, setLinkStatus] = useState<AccountLinkStatus>('ready');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -24,9 +26,20 @@ export function AccountProvider({ children }: AccountProviderProps) {
         return;
       }
 
-      if (!user || !user.emailVerified) {
+      if (!user) {
         if (active) {
           setAccount(null);
+          setLinkStatus('ready');
+          setError(null);
+          setLoading(false);
+        }
+        return;
+      }
+
+      if (!user.emailVerified) {
+        if (active) {
+          setAccount(null);
+          setLinkStatus('unverified-email');
           setError(null);
           setLoading(false);
         }
@@ -36,18 +49,37 @@ export function AccountProvider({ children }: AccountProviderProps) {
       try {
         setLoading(true);
         setError(null);
+        setLinkStatus('ready');
 
-        const accountRecord = await getAccount(user.uid);
+        let accountRecord = await getAccount(user.uid);
 
         if (!accountRecord) {
-          throw new Error('Authenticated user does not have an application account');
+          const linkingStatus = await linkCurrentAccount();
+
+          if (!active) {
+            return;
+          }
+
+          setLinkStatus(linkingStatus);
+
+          if (linkingStatus !== 'linked') {
+            setAccount(null);
+            return;
+          }
+
+          accountRecord = await getAccount(user.uid);
+        }
+
+        if (!accountRecord) {
+          throw new Error('Linked account could not be loaded');
         }
 
         if (active) {
           setAccount(accountRecord);
+          setLinkStatus('linked');
         }
       } catch (loadError) {
-        console.error('Error loading application account:', loadError);
+        console.error('Error loading or linking application account:', loadError);
 
         if (active) {
           setAccount(null);
@@ -70,10 +102,11 @@ export function AccountProvider({ children }: AccountProviderProps) {
   const value = useMemo(
     () => ({
       account,
+      linkStatus,
       loading,
       error,
     }),
-    [account, loading, error],
+    [account, linkStatus, loading, error],
   );
 
   return <AccountContext.Provider value={value}>{children}</AccountContext.Provider>;
