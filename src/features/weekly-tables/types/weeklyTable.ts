@@ -8,9 +8,11 @@ export interface WeeklyTable {
   gameMasterName: string;
   weekday: number;
   startsAt: string;
+  timeZone: string;
   locationName?: string;
-  capacity?: number;
-  availableSeats?: number;
+  capacity: number;
   beginnerFriendly: boolean;
   status: WeeklyTableStatus;
 }
+
+export type CreateWeeklyTableInput = Omit<WeeklyTable, 'id'>;
