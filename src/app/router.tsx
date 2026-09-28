@@ -1,0 +1,38 @@
+import { createBrowserRouter } from 'react-router-dom';
+
+import { PublicLayout } from '../components/layout/PublicLayout';
+import { AboutPage } from '../pages/AboutPage';
+import { EventsPage } from '../pages/EventsPage';
+import { HomePage } from '../pages/HomePage';
+import { LoginPage } from '../pages/LoginPage';
+import { MemberProfilePage } from '../pages/MemberProfilePage';
+import { MerchandisePage } from '../pages/MerchandisePage';
+import { NotFoundPage } from '../pages/NotFoundPage';
+import { RosarioJuegaRolPage } from '../pages/RosarioJuegaRolPage';
+import { WeeklyTablesPage } from '../pages/WeeklyTablesPage';
+
+export const router = createBrowserRouter([
+  {
+    element: <PublicLayout />,
+    children: [
+      { path: '/', element: <HomePage /> },
+      { path: '/nosotros', element: <AboutPage /> },
+      { path: '/rosario-juega-rol', element: <RosarioJuegaRolPage /> },
+      { path: '/eventos', element: <EventsPage /> },
+      { path: '/mesas', element: <WeeklyTablesPage /> },
+      { path: '/merch', element: <MerchandisePage /> },
+    ],
+  },
+  {
+    path: '/ingresar',
+    element: <LoginPage />,
+  },
+  {
+    path: '/mi-legajo',
+    element: <MemberProfilePage />,
+  },
+  {
+    path: '*',
+    element: <NotFoundPage />,
+  },
+]);
