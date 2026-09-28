@@ -93,3 +93,28 @@ h1 {
   align-content: center;
   padding: clamp(2rem, 6vw, 6rem);
 }
+
+.auth-panel {
+  width: min(100%, 28rem);
+}
+
+.auth-form {
+  display: grid;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.auth-form label {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.auth-form input,
+.auth-form button {
+  font: inherit;
+  padding: 0.8rem 1rem;
+}
+
+.form-error {
+  margin: 0;
+}
