@@ -1,4 +1,4 @@
-export type WeeklyTableStatus = 'open' | 'full' | 'paused';
+export type WeeklyTableStatus = 'open' | 'paused';
 
 export interface WeeklyTable {
   id: string;

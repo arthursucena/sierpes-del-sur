@@ -79,6 +79,31 @@ async function seedData() {
       status: 'draft',
       isFlagship: false,
     });
+
+    await setDoc(doc(db, 'weeklyTables', 'open-table'), {
+      title: 'La llamada de Cthulhu',
+      system: 'Call of Cthulhu',
+      gameMasterName: 'Keeper de prueba',
+      weekday: 3,
+      startsAt: '20:00',
+      timeZone: 'America/Argentina/Cordoba',
+      locationName: 'Sierpes del Sur',
+      capacity: 6,
+      beginnerFriendly: true,
+      status: 'open',
+    });
+
+    await setDoc(doc(db, 'weeklyTables', 'paused-table'), {
+      title: 'Mesa pausada',
+      system: 'Pathfinder',
+      gameMasterName: 'GM de prueba',
+      weekday: 6,
+      startsAt: '19:30',
+      timeZone: 'America/Argentina/Cordoba',
+      capacity: 6,
+      beginnerFriendly: true,
+      status: 'paused',
+    });
   });
 }
 
@@ -363,6 +388,129 @@ describe('Firestore security rules', () => {
         timeZone: 'America/Argentina/Cordoba',
         status: 'draft',
         isFlagship: false,
+      }),
+    );
+  });
+
+  test('an unauthenticated visitor can read an open weekly table', async () => {
+    await seedData();
+    const db = testEnvironment.unauthenticatedContext().firestore();
+
+    await assertSucceeds(getDoc(doc(db, 'weeklyTables', 'open-table')));
+  });
+
+  test('an unauthenticated visitor cannot read a paused weekly table', async () => {
+    await seedData();
+    const db = testEnvironment.unauthenticatedContext().firestore();
+
+    await assertFails(getDoc(doc(db, 'weeklyTables', 'paused-table')));
+  });
+
+  test('a public query can list visible weekly tables when filtered by status', async () => {
+    await seedData();
+    const db = testEnvironment.unauthenticatedContext().firestore();
+    const visibleTables = query(collection(db, 'weeklyTables'), where('status', '==', 'open'));
+
+    await assertSucceeds(getDocs(visibleTables));
+  });
+
+  test('an unauthenticated visitor cannot list weekly tables without a status filter', async () => {
+    await seedData();
+    const db = testEnvironment.unauthenticatedContext().firestore();
+
+    await assertFails(getDocs(collection(db, 'weeklyTables')));
+  });
+
+  test('an admin can list all weekly tables', async () => {
+    await seedData();
+    const db = testEnvironment
+      .authenticatedContext('arthur-uid', { email_verified: true })
+      .firestore();
+
+    await assertSucceeds(getDocs(collection(db, 'weeklyTables')));
+  });
+
+  test('an admin can create a valid weekly table', async () => {
+    await seedData();
+    const db = testEnvironment
+      .authenticatedContext('arthur-uid', { email_verified: true })
+      .firestore();
+
+    await assertSucceeds(
+      setDoc(doc(db, 'weeklyTables', 'new-table'), {
+        title: 'Nueva mesa',
+        system: 'Call of Cthulhu',
+        gameMasterName: 'Keeper',
+        weekday: 4,
+        startsAt: '20:30',
+        timeZone: 'America/Argentina/Cordoba',
+        locationName: 'Sierpes del Sur',
+        capacity: 6,
+        beginnerFriendly: true,
+        status: 'open',
+      }),
+    );
+  });
+
+  test('a regular member cannot create a weekly table', async () => {
+    await seedData();
+    const db = testEnvironment
+      .authenticatedContext('other-uid', { email_verified: true })
+      .firestore();
+
+    await assertFails(
+      setDoc(doc(db, 'weeklyTables', 'member-table'), {
+        title: 'Mesa no autorizada',
+        system: 'Pathfinder',
+        gameMasterName: 'GM',
+        weekday: 2,
+        startsAt: '20:00',
+        timeZone: 'America/Argentina/Cordoba',
+        capacity: 6,
+        beginnerFriendly: true,
+        status: 'open',
+      }),
+    );
+  });
+
+  test('an admin cannot create a weekly table with invalid capacity', async () => {
+    await seedData();
+    const db = testEnvironment
+      .authenticatedContext('arthur-uid', { email_verified: true })
+      .firestore();
+
+    await assertFails(
+      setDoc(doc(db, 'weeklyTables', 'invalid-capacity-table'), {
+        title: 'Mesa inválida',
+        system: 'Pathfinder',
+        gameMasterName: 'GM',
+        weekday: 2,
+        startsAt: '20:00',
+        timeZone: 'America/Argentina/Cordoba',
+        capacity: 0,
+        beginnerFriendly: true,
+        status: 'open',
+      }),
+    );
+  });
+
+  test('an admin cannot create a weekly table with an invalid weekday', async () => {
+    await seedData();
+    const db = testEnvironment
+      .authenticatedContext('arthur-uid', { email_verified: true })
+      .firestore();
+
+    await assertFails(
+      setDoc(doc(db, 'weeklyTables', 'invalid-weekday-table'), {
+        title: 'Mesa inválida',
+        system: 'Pathfinder',
+        gameMasterName: 'GM',
+        weekday: 7,
+        startsAt: '20:00',
+        timeZone: 'America/Argentina/Cordoba',
+        capacity: 6,
+        beginnerFriendly: true,
+        status: 'open',
       }),
     );
   });

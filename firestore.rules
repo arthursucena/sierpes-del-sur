@@ -120,6 +120,52 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    match /weeklyTables/{weeklyTableId} {
+      allow read: if resource.data.status == 'open' || isAdmin();
+
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly([
+          'title',
+          'system',
+          'gameMasterMemberId',
+          'gameMasterName',
+          'weekday',
+          'startsAt',
+          'timeZone',
+          'locationName',
+          'capacity',
+          'beginnerFriendly',
+          'status'
+        ])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.system is string
+        && request.resource.data.system.size() > 0
+        && request.resource.data.gameMasterName is string
+        && request.resource.data.gameMasterName.size() > 0
+        && request.resource.data.weekday is int
+        && request.resource.data.weekday >= 0
+        && request.resource.data.weekday <= 6
+        && request.resource.data.startsAt is string
+        && request.resource.data.startsAt.size() > 0
+        && request.resource.data.timeZone is string
+        && request.resource.data.timeZone.size() > 0
+        && request.resource.data.capacity is int
+        && request.resource.data.capacity >= 1
+        && request.resource.data.beginnerFriendly is bool
+        && request.resource.data.status in ['open', 'paused']
+        && (
+          !request.resource.data.keys().hasAny(['gameMasterMemberId'])
+          || request.resource.data.gameMasterMemberId is string
+        )
+        && (
+          !request.resource.data.keys().hasAny(['locationName'])
+          || request.resource.data.locationName is string
+        );
+
+      allow update, delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

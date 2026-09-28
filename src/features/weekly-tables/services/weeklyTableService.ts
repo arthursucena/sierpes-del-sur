@@ -1,0 +1,137 @@
+import {
+  addDoc,
+  collection,
+  getDocs,
+  query,
+  where,
+  type DocumentData,
+  type DocumentSnapshot,
+} from 'firebase/firestore';
+
+import { firestore } from '../../../services/firebase/firestore';
+import type { CreateWeeklyTableInput, WeeklyTable, WeeklyTableStatus } from '../types/weeklyTable';
+
+const LOCAL_TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function isWeeklyTableStatus(value: unknown): value is WeeklyTableStatus {
+  return value === 'open' || value === 'paused';
+}
+
+function optionalText(value: unknown): string | undefined {
+  if (typeof value !== 'string') {
+    return undefined;
+  }
+
+  const normalized = value.trim();
+
+  return normalized || undefined;
+}
+
+function parseWeeklyTable(snapshot: DocumentSnapshot<DocumentData>): WeeklyTable {
+  if (!snapshot.exists()) {
+    throw new Error('Weekly table document does not exist');
+  }
+
+  const data = snapshot.data();
+
+  if (typeof data.title !== 'string' || !data.title.trim()) {
+    throw new Error('Invalid weekly table title');
+  }
+
+  if (typeof data.system !== 'string' || !data.system.trim()) {
+    throw new Error('Invalid weekly table system');
+  }
+
+  if (typeof data.gameMasterName !== 'string' || !data.gameMasterName.trim()) {
+    throw new Error('Invalid weekly table game master');
+  }
+
+  if (
+    typeof data.weekday !== 'number' ||
+    !Number.isInteger(data.weekday) ||
+    data.weekday < 0 ||
+    data.weekday > 6
+  ) {
+    throw new Error('Invalid weekly table weekday');
+  }
+
+  if (typeof data.startsAt !== 'string' || !LOCAL_TIME_PATTERN.test(data.startsAt)) {
+    throw new Error('Invalid weekly table start time');
+  }
+
+  if (typeof data.timeZone !== 'string' || !data.timeZone.trim()) {
+    throw new Error('Invalid weekly table time zone');
+  }
+
+  if (typeof data.capacity !== 'number' || !Number.isInteger(data.capacity) || data.capacity < 1) {
+    throw new Error('Invalid weekly table capacity');
+  }
+
+  if (typeof data.beginnerFriendly !== 'boolean') {
+    throw new Error('Invalid weekly table beginner flag');
+  }
+
+  if (!isWeeklyTableStatus(data.status)) {
+    throw new Error('Invalid weekly table status');
+  }
+
+  return {
+    id: snapshot.id,
+    title: data.title.trim(),
+    system: data.system.trim(),
+    gameMasterName: data.gameMasterName.trim(),
+    weekday: data.weekday,
+    startsAt: data.startsAt,
+    timeZone: data.timeZone.trim(),
+    capacity: data.capacity,
+    beginnerFriendly: data.beginnerFriendly,
+    status: data.status,
+    ...(optionalText(data.gameMasterMemberId)
+      ? { gameMasterMemberId: optionalText(data.gameMasterMemberId) }
+      : {}),
+    ...(optionalText(data.locationName) ? { locationName: optionalText(data.locationName) } : {}),
+  };
+}
+
+export async function getPublicWeeklyTables(): Promise<WeeklyTable[]> {
+  const reference = query(collection(firestore, 'weeklyTables'), where('status', '==', 'open'));
+
+  const snapshot = await getDocs(reference);
+
+  return snapshot.docs.map(parseWeeklyTable);
+}
+
+export async function getWeeklyTables(): Promise<WeeklyTable[]> {
+  const snapshot = await getDocs(collection(firestore, 'weeklyTables'));
+
+  return snapshot.docs.map(parseWeeklyTable);
+}
+
+export async function createWeeklyTable(input: CreateWeeklyTableInput): Promise<string> {
+  if (!LOCAL_TIME_PATTERN.test(input.startsAt)) {
+    throw new Error('Invalid weekly table start time');
+  }
+
+  if (!Number.isInteger(input.capacity) || input.capacity < 1) {
+    throw new Error('Invalid weekly table capacity');
+  }
+
+  const gameMasterMemberId = optionalText(input.gameMasterMemberId);
+  const locationName = optionalText(input.locationName);
+
+  const reference = await addDoc(collection(firestore, 'weeklyTables'), {
+    title: input.title.trim(),
+    system: input.system.trim(),
+    gameMasterName: input.gameMasterName.trim(),
+    weekday: input.weekday,
+    startsAt: input.startsAt,
+    timeZone: input.timeZone.trim(),
+    capacity: input.capacity,
+    beginnerFriendly: input.beginnerFriendly,
+    status: input.status,
+    ...(gameMasterMemberId ? { gameMasterMemberId } : {}),
+    ...(locationName ? { locationName } : {}),
+  });
+
+  return reference.id;
+}
