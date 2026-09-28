@@ -6,7 +6,7 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, setDoc } from 'firebase/firestore';
 import { afterAll, afterEach, beforeAll, describe, test } from 'vitest';
 
 const PROJECT_ID = 'sierpes-del-sur';
@@ -93,11 +93,25 @@ describe('Firestore security rules', () => {
     await assertSucceeds(getDoc(doc(db, 'members', 'arthur-member')));
   });
 
-  test('a member cannot read another member record', async () => {
+  test('a regular member cannot read another member record', async () => {
+    await seedData();
+    const db = testEnvironment.authenticatedContext('other-uid').firestore();
+
+    await assertFails(getDoc(doc(db, 'members', 'arthur-member')));
+  });
+
+  test('an admin can list member records', async () => {
     await seedData();
     const db = testEnvironment.authenticatedContext('arthur-uid').firestore();
 
-    await assertFails(getDoc(doc(db, 'members', 'other-member')));
+    await assertSucceeds(getDocs(collection(db, 'members')));
+  });
+
+  test('a regular member cannot list member records', async () => {
+    await seedData();
+    const db = testEnvironment.authenticatedContext('other-uid').firestore();
+
+    await assertFails(getDocs(collection(db, 'members')));
   });
 
   test('a client cannot promote their account to admin', async () => {

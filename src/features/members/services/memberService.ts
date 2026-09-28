@@ -1,4 +1,11 @@
-import { doc, getDoc, type DocumentData, type DocumentSnapshot } from 'firebase/firestore';
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  type DocumentData,
+  type DocumentSnapshot,
+} from 'firebase/firestore';
 
 import { firestore } from '../../../services/firebase/firestore';
 import type { Member } from '../types/member';
@@ -45,4 +52,18 @@ export async function getMember(memberId: string): Promise<Member | null> {
   const snapshot = await getDoc(reference);
 
   return parseMember(snapshot);
+}
+
+export async function getMembers(): Promise<Member[]> {
+  const snapshot = await getDocs(collection(firestore, 'members'));
+
+  return snapshot.docs.map((document) => {
+    const member = parseMember(document);
+
+    if (!member) {
+      throw new Error('Member query returned a missing document');
+    }
+
+    return member;
+  });
 }
