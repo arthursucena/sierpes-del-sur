@@ -13,3 +13,7 @@ export {linkMemberAccount} from "./auth/linkMemberAccountCallable";
 export {
   requestTableReservation,
 } from "./weeklyTables/requestTableReservationCallable";
+
+export {
+  confirmTableReservation,
+} from "./weeklyTables/confirmTableReservationCallable";

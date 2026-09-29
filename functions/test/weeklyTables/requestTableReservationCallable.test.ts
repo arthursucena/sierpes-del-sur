@@ -8,15 +8,21 @@ import {
 /**
  * Creates the minimum callable request required by boundary tests.
  *
- * @param {Partial<CallableRequest<unknown>>} overrides Request overrides.
- * @return {CallableRequest<unknown>} Callable request fixture.
+ * @param {Partial<CallableRequest<Record<string, unknown>>>} overrides
+ * Request overrides.
+ * @return {CallableRequest<Record<string, unknown>>}
+ * Callable request fixture.
  */
 function createRequest(
-  overrides: Partial<CallableRequest<unknown>> = {},
-): CallableRequest<unknown> {
+  overrides: Partial<
+    CallableRequest<Record<string, unknown>>
+  > = {},
+): CallableRequest<
+  Record<string, unknown>
+> {
   return {
     data: {},
-    rawRequest: {} as CallableRequest<unknown>["rawRequest"],
+    rawRequest: {} as CallableRequest<Record<string, unknown>>["rawRequest"],
     acceptsStreaming: false,
     ...overrides,
   };
@@ -46,7 +52,7 @@ describe("requestTableReservation callable boundary", () => {
           email: "member@example.com",
           email_verified: false,
         },
-      } as CallableRequest<unknown>["auth"],
+      } as CallableRequest<Record<string, unknown>>["auth"],
     });
 
     await expect(
@@ -68,7 +74,7 @@ describe("requestTableReservation callable boundary", () => {
           email: "member@example.com",
           email_verified: true,
         },
-      } as CallableRequest<unknown>["auth"],
+      } as CallableRequest<Record<string, unknown>>["auth"],
     });
 
     await expect(
@@ -99,7 +105,7 @@ describe("requestTableReservation callable boundary", () => {
           email: "trusted@example.com",
           email_verified: true,
         },
-      } as CallableRequest<unknown>["auth"],
+      } as CallableRequest<Record<string, unknown>>["auth"],
     });
 
     await expect(
@@ -134,7 +140,7 @@ describe("requestTableReservation callable boundary", () => {
           email: "member@example.com",
           email_verified: true,
         },
-      } as CallableRequest<unknown>["auth"],
+      } as CallableRequest<Record<string, unknown>>["auth"],
     });
 
     await expect(
