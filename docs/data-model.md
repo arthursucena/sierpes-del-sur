@@ -33,6 +33,26 @@ Represents a recurring tabletop RPG table offered by the club.
 The table records the RPG system, game master, schedule, capacity and whether
 it is appropriate for beginners.
 
+## Table reservation
+
+Represents a request to participate in a weekly table.
+
+A reservation belongs to one weekly table and one requester. A requester may be
+an authenticated member or, when the guest flow is introduced, a guest with the
+minimum contact information required by the club.
+
+Reservation status is independent from the weekly table status and may be
+`pending`, `confirmed`, `waitlisted` or `cancelled`.
+
+For authenticated members, identity must be derived from the trusted account
+link rather than from a client-provided member identifier. Repeated active
+requests from the same member for the same table must not create duplicate
+reservations.
+
+Only confirmed reservations consume table capacity. Available seats are derived
+from capacity and confirmed reservations rather than stored as a manually
+editable value.
+
 ## Merchandise item
 
 Represents merchandise available from club activities and previous events.

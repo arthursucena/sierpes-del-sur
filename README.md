@@ -1,73 +1,203 @@
-# React + TypeScript + Vite
+# Sierpes del Sur
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Plataforma web para **Sierpes del Sur**, comunidad de juegos de rol de Rosario, Argentina.
 
-Currently, two official plugins are available:
+El proyecto reúne la presencia pública del club y sus herramientas de gestión: identidad e historia, eventos, mesas semanales, socios y sus legajos, reservas y otras necesidades de la comunidad.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+> Proyecto en desarrollo. La interfaz visual actual es provisoria: en esta etapa se priorizan la arquitectura, el modelo de dominio, la seguridad y los flujos principales.
 
-## React Compiler
+## Estado actual
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Actualmente están implementadas las bases de:
 
-## Expanding the ESLint configuration
+- sitio público y navegación principal;
+- autenticación con Firebase Authentication;
+- verificación de correo electrónico;
+- cuentas de acceso y legajos de socios;
+- roles de aplicación y acceso administrativo;
+- vinculación segura entre una cuenta autenticada y un socio;
+- persistencia y publicación de eventos;
+- tratamiento explícito de fecha, hora y zona horaria;
+- persistencia de mesas semanales;
+- dominio de reservas de mesas;
+- solicitud autenticada de reservas mediante una Cloud Function;
+- reglas de seguridad de Firestore y pruebas automatizadas.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+El diseño visual definitivo, el contenido editorial y varios módulos del alcance inicial todavía están en construcción.
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## Stack
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+**Aplicación:** React, TypeScript, Vite, React Router, Firebase Authentication, Cloud Firestore y Firebase Functions.
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-]);
+**Calidad y desarrollo:** ESLint, Prettier, Vitest, Firebase Emulator Suite, Firestore Rules tests y Git.
+
+## Arquitectura
+
+La aplicación está organizada principalmente por dominio funcional:
+
+```text
+src/
+├── app/
+├── components/
+├── features/
+│   ├── auth/
+│   ├── events/
+│   ├── members/
+│   ├── merchandise/
+│   └── weekly-tables/
+├── pages/
+├── services/
+│   └── firebase/
+├── styles/
+├── types/
+└── utils/
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Cada feature puede contener sus propios componentes, hooks, servicios, tipos y utilidades.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x';
-import reactDom from 'eslint-plugin-react-dom';
+Como principio general, la UI no accede directamente a Firestore cuando existe lógica de dominio asociada:
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-]);
+```text
+UI → Hook / acción → Service → validación / dominio → Firebase
 ```
+
+Las operaciones que requieren una frontera de confianza se ejecutan del lado servidor mediante Firebase Functions.
+
+## Identidad: Member y Account
+
+El sistema distingue deliberadamente la identidad institucional de las credenciales de acceso.
+
+**Member** representa a la persona dentro de Sierpes del Sur. Su legajo puede existir aunque todavía no tenga una cuenta para ingresar al sistema.
+
+**Account** representa la identidad autenticada y sus permisos dentro de la aplicación.
+
+Esta separación permite conservar el historial institucional de un socio independientemente de sus credenciales y prepara el modelo para futuras formas de identificación.
+
+La vinculación `Account → Member` ocurre mediante una operación confiable del servidor. El navegador no puede elegir arbitrariamente qué socio representa ni asignarse un rol.
+
+La decisión está documentada en `docs/decisions/002-member-account-linking.md`.
+
+## Mesas y reservas
+
+Una mesa semanal modela una actividad recurrente del club: sistema de juego, director/a, día y horario, zona horaria, capacidad, disponibilidad para principiantes y estado operativo.
+
+Las reservas son entidades independientes de las mesas y contemplan los estados:
+
+```text
+pending
+confirmed
+waitlisted
+cancelled
+```
+
+Para una solicitud realizada por un socio autenticado:
+
+1. el cliente envía únicamente la mesa solicitada;
+2. la Function obtiene la identidad desde Firebase Authentication;
+3. `accounts/{uid}` determina el `memberId` confiable;
+4. se verifica que la mesa exista y esté abierta;
+5. la reserva se escribe mediante una transacción;
+6. solicitudes repetidas del mismo socio para la misma mesa son idempotentes.
+
+El estado `confirmed` será el que consuma capacidad. La disponibilidad no se modela como un número editable manualmente.
+
+## Eventos
+
+Los eventos contemplan los estados `draft`, `published`, `cancelled` y `completed`.
+
+Los visitantes sólo pueden consultar eventos publicados. Los administradores pueden trabajar también con contenido todavía no publicado.
+
+Rosario Juega Rol utiliza el mismo dominio de eventos y puede recibir tratamiento destacado mediante `isFlagship`, evitando mantener un modelo paralelo innecesario.
+
+Las fechas conservan explícitamente su zona horaria. Actualmente se utiliza `America/Argentina/Cordoba`.
+
+## Seguridad
+
+- las cuentas no pueden autoasignarse permisos;
+- el correo debe estar verificado para los flujos privados relevantes;
+- las operaciones administrativas requieren rol `admin`;
+- la vinculación entre cuenta y socio ocurre en servidor;
+- las reservas autenticadas derivan la identidad desde un contexto confiable;
+- Firestore mantiene una política de denegación por defecto;
+- las reglas de seguridad están versionadas y testeadas;
+- Firebase Admin SDK se utiliza únicamente en código servidor.
+
+## Documentación
+
+La documentación técnica vive en `docs/`:
+
+```text
+docs/
+├── architecture.md
+├── data-model.md
+└── decisions/
+    ├── 001-project-structure.md
+    └── 002-member-account-linking.md
+```
+
+Los ADR dentro de `docs/decisions` registran decisiones arquitectónicas que conviene preservar aunque la implementación evolucione.
+
+## Desarrollo local
+
+Requisitos: Node.js, npm y Firebase CLI.
+
+```bash
+npm install
+npm --prefix functions install
+```
+
+Crear `.env.local` a partir de `.env.example` y completar la configuración local de Firebase.
+
+Aplicación web:
+
+```bash
+npm run dev
+```
+
+Verificación del frontend:
+
+```bash
+npm run lint
+npm run build
+```
+
+Functions:
+
+```bash
+cd functions
+npm run lint
+npm run build
+npm test
+```
+
+Algunas pruebas de integración requieren Firestore Emulator.
+
+Desde la raíz se pueden ejecutar las pruebas de integración de Functions con:
+
+```bash
+npm run test:functions:integration
+```
+
+Y las reglas de Firestore con:
+
+```bash
+npm run test:rules
+```
+
+## Variables de entorno
+
+La configuración local no se versiona. `.env.example` documenta las variables necesarias y `.env.local` permanece fuera de Git.
+
+## Principios de diseño
+
+- separar identidad institucional de credenciales;
+- no confiar en IDs o roles enviados por el navegador;
+- evitar duplicar conceptos de dominio sin necesidad;
+- mantener lógica de negocio fuera de componentes visuales cuando corresponde;
+- utilizar transacciones cuando la consistencia importa;
+- versionar reglas y decisiones arquitectónicas junto al código;
+- priorizar una base entendible y extensible antes que abstracciones prematuras.
+
+## Alcance
+
+Sierpes del Sur se desarrolla de forma incremental. El repositorio representa el estado real del producto en construcción: las funcionalidades se incorporan cuando existe un caso de uso definido y una decisión de dominio suficientemente clara.
