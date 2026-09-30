@@ -67,6 +67,17 @@ function parseWeeklyTable(snapshot: DocumentSnapshot<DocumentData>): WeeklyTable
     throw new Error('Invalid weekly table capacity');
   }
 
+  const confirmedCount = data.confirmedCount ?? 0;
+
+  if (
+    typeof confirmedCount !== 'number' ||
+    !Number.isInteger(confirmedCount) ||
+    confirmedCount < 0 ||
+    confirmedCount > data.capacity
+  ) {
+    throw new Error('Invalid weekly table confirmed count');
+  }
+
   if (typeof data.beginnerFriendly !== 'boolean') {
     throw new Error('Invalid weekly table beginner flag');
   }
@@ -74,6 +85,9 @@ function parseWeeklyTable(snapshot: DocumentSnapshot<DocumentData>): WeeklyTable
   if (!isWeeklyTableStatus(data.status)) {
     throw new Error('Invalid weekly table status');
   }
+
+  const gameMasterMemberId = optionalText(data.gameMasterMemberId);
+  const locationName = optionalText(data.locationName);
 
   return {
     id: snapshot.id,
@@ -84,12 +98,11 @@ function parseWeeklyTable(snapshot: DocumentSnapshot<DocumentData>): WeeklyTable
     startsAt: data.startsAt,
     timeZone: data.timeZone.trim(),
     capacity: data.capacity,
+    confirmedCount,
     beginnerFriendly: data.beginnerFriendly,
     status: data.status,
-    ...(optionalText(data.gameMasterMemberId)
-      ? { gameMasterMemberId: optionalText(data.gameMasterMemberId) }
-      : {}),
-    ...(optionalText(data.locationName) ? { locationName: optionalText(data.locationName) } : {}),
+    ...(gameMasterMemberId ? { gameMasterMemberId } : {}),
+    ...(locationName ? { locationName } : {}),
   };
 }
 

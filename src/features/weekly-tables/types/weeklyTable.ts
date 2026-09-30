@@ -11,8 +11,9 @@ export interface WeeklyTable {
   timeZone: string;
   locationName?: string;
   capacity: number;
+  confirmedCount: number;
   beginnerFriendly: boolean;
   status: WeeklyTableStatus;
 }
 
-export type CreateWeeklyTableInput = Omit<WeeklyTable, 'id'>;
+export type CreateWeeklyTableInput = Omit<WeeklyTable, 'id' | 'confirmedCount'>;

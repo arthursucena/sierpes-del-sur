@@ -452,6 +452,28 @@ describe('Firestore security rules', () => {
     );
   });
 
+  test('an admin cannot set confirmedCount when creating a weekly table', async () => {
+    await seedData();
+    const db = testEnvironment
+      .authenticatedContext('arthur-uid', { email_verified: true })
+      .firestore();
+
+    await assertFails(
+      setDoc(doc(db, 'weeklyTables', 'client-controlled-confirmed-count'), {
+        title: 'Mesa con contador manipulado',
+        system: 'Call of Cthulhu',
+        gameMasterName: 'Keeper',
+        weekday: 4,
+        startsAt: '20:30',
+        timeZone: 'America/Argentina/Cordoba',
+        capacity: 6,
+        confirmedCount: 5,
+        beginnerFriendly: true,
+        status: 'open',
+      }),
+    );
+  });
+
   test('a regular member cannot create a weekly table', async () => {
     await seedData();
     const db = testEnvironment
