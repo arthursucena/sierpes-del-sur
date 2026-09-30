@@ -7,6 +7,7 @@ import {
 
 interface TableReservationRequestState {
   submittingTableId: string | null;
+  feedbackTableId: string | null;
   result: RequestTableReservationResult | null;
   error: string | null;
 }
@@ -18,6 +19,7 @@ interface UseTableReservationRequestResult extends TableReservationRequestState 
 
 export function useTableReservationRequest(): UseTableReservationRequestResult {
   const [submittingTableId, setSubmittingTableId] = useState<string | null>(null);
+  const [feedbackTableId, setFeedbackTableId] = useState<string | null>(null);
   const [result, setResult] = useState<RequestTableReservationResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -28,6 +30,7 @@ export function useTableReservationRequest(): UseTableReservationRequestResult {
       }
 
       setSubmittingTableId(weeklyTableId);
+      setFeedbackTableId(weeklyTableId);
       setResult(null);
       setError(null);
 
@@ -47,12 +50,14 @@ export function useTableReservationRequest(): UseTableReservationRequestResult {
   );
 
   const clearFeedback = useCallback(() => {
+    setFeedbackTableId(null);
     setResult(null);
     setError(null);
   }, []);
 
   return {
     submittingTableId,
+    feedbackTableId,
     result,
     error,
     requestReservation,
