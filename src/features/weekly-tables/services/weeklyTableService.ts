@@ -9,7 +9,12 @@ import {
 } from 'firebase/firestore';
 
 import { firestore } from '../../../services/firebase/firestore';
-import type { CreateWeeklyTableInput, WeeklyTable, WeeklyTableStatus } from '../types/weeklyTable';
+import type {
+  CreateWeeklyTableInput,
+  IsoWeekday,
+  WeeklyTable,
+  WeeklyTableStatus,
+} from '../types/weeklyTable';
 
 const LOCAL_TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -49,8 +54,8 @@ function parseWeeklyTable(snapshot: DocumentSnapshot<DocumentData>): WeeklyTable
   if (
     typeof data.weekday !== 'number' ||
     !Number.isInteger(data.weekday) ||
-    data.weekday < 0 ||
-    data.weekday > 6
+    data.weekday < 1 ||
+    data.weekday > 7
   ) {
     throw new Error('Invalid weekly table weekday');
   }
@@ -94,7 +99,7 @@ function parseWeeklyTable(snapshot: DocumentSnapshot<DocumentData>): WeeklyTable
     title: data.title.trim(),
     system: data.system.trim(),
     gameMasterName: data.gameMasterName.trim(),
-    weekday: data.weekday,
+    weekday: data.weekday as IsoWeekday,
     startsAt: data.startsAt,
     timeZone: data.timeZone.trim(),
     capacity: data.capacity,

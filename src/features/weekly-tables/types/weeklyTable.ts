@@ -1,3 +1,5 @@
+export type IsoWeekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+
 export type WeeklyTableStatus = 'open' | 'paused';
 
 export interface WeeklyTable {
@@ -6,7 +8,7 @@ export interface WeeklyTable {
   system: string;
   gameMasterMemberId?: string;
   gameMasterName: string;
-  weekday: number;
+  weekday: IsoWeekday;
   startsAt: string;
   timeZone: string;
   locationName?: string;

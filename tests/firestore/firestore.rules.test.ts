@@ -522,18 +522,20 @@ describe('Firestore security rules', () => {
       .authenticatedContext('arthur-uid', { email_verified: true })
       .firestore();
 
-    await assertFails(
-      setDoc(doc(db, 'weeklyTables', 'invalid-weekday-table'), {
-        title: 'Mesa inválida',
-        system: 'Pathfinder',
-        gameMasterName: 'GM',
-        weekday: 7,
-        startsAt: '20:00',
-        timeZone: 'America/Argentina/Cordoba',
-        capacity: 6,
-        beginnerFriendly: true,
-        status: 'open',
-      }),
-    );
+    for (const weekday of [0, 8]) {
+      await assertFails(
+        setDoc(doc(db, 'weeklyTables', `invalid-weekday-table-${weekday}`), {
+          title: 'Mesa inválida',
+          system: 'Pathfinder',
+          gameMasterName: 'GM',
+          weekday,
+          startsAt: '20:00',
+          timeZone: 'America/Argentina/Cordoba',
+          capacity: 6,
+          beginnerFriendly: true,
+          status: 'open',
+        }),
+      );
+    }
   });
 });

@@ -33,6 +33,10 @@ Represents a recurring tabletop RPG table offered by the club.
 The table records the RPG system, game master, schedule, capacity and whether
 it is appropriate for beginners.
 
+Weekly recurring schedules use the ISO weekday convention: `1` is Monday and
+`7` is Sunday. This convention is part of the domain model and must not depend
+on JavaScript `Date.getDay()` semantics.
+
 ## Table reservation
 
 Represents a request to participate in a weekly table.

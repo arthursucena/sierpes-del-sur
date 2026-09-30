@@ -144,8 +144,8 @@ service cloud.firestore {
         && request.resource.data.gameMasterName is string
         && request.resource.data.gameMasterName.size() > 0
         && request.resource.data.weekday is int
-        && request.resource.data.weekday >= 0
-        && request.resource.data.weekday <= 6
+        && request.resource.data.weekday >= 1
+        && request.resource.data.weekday <= 7
         && request.resource.data.startsAt is string
         && request.resource.data.startsAt.size() > 0
         && request.resource.data.timeZone is string
