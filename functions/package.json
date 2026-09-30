@@ -12,7 +12,8 @@
     "test": "vitest run",
     "typecheck:test": "tsc --project tsconfig.test.json --noEmit",
     "test:unit": "vitest run test/auth/linkMemberAccount.test.ts",
-    "test:integration": "vitest run test/auth/linkMemberAccountService.test.ts"
+    "test:integration": "vitest run test/auth/linkMemberAccountService.test.ts",
+    "seed:weekly-tables": "FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 GCLOUD_PROJECT=sierpes-del-sur node scripts/seedWeeklyTables.mjs"
   },
   "engines": {
     "node": "22"
