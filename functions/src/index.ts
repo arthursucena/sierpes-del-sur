@@ -23,5 +23,9 @@ export {
 } from "./weeklyTables/waitlistTableReservationCallable";
 
 export {
+  cancelTableReservation,
+} from "./weeklyTables/cancelTableReservationCallable";
+
+export {
   updateWeeklyTable,
 } from "./weeklyTables/updateWeeklyTableCallable";
