@@ -1,4 +1,8 @@
+import { Link } from 'react-router-dom';
+
+import { useAuth } from '../features/auth/hooks/useAuth';
 import { usePublicWeeklyTables } from '../features/weekly-tables/hooks/usePublicWeeklyTables';
+import { useTableReservationRequest } from '../features/weekly-tables/hooks/useTableReservationRequest';
 import {
   getAvailableSeats,
   isWeeklyTableFull,
@@ -6,7 +10,15 @@ import {
 import { formatWeeklyTableSchedule } from '../features/weekly-tables/utils/weeklyTableSchedule';
 
 export function WeeklyTablesPage() {
+  const { user } = useAuth();
   const { weeklyTables, loading, error } = usePublicWeeklyTables();
+  const {
+    submittingTableId,
+    feedbackTableId,
+    result,
+    error: reservationError,
+    requestReservation,
+  } = useTableReservationRequest();
 
   return (
     <main className="page-shell">
@@ -71,6 +83,40 @@ export function WeeklyTablesPage() {
                     </dd>
                   </div>
                 </dl>
+
+                {!user && !full && <Link to="/ingresar">Ingresar para reservar</Link>}
+
+                {user && !full && (
+                  <button
+                    type="button"
+                    disabled={submittingTableId !== null}
+                    onClick={() => void requestReservation(weeklyTable.id)}
+                  >
+                    {submittingTableId === weeklyTable.id ? 'Enviando...' : 'Solicitar lugar'}
+                  </button>
+                )}
+
+                {full && <p>Mesa completa</p>}
+
+                {feedbackTableId === weeklyTable.id && reservationError && (
+                  <p className="form-error">{reservationError}</p>
+                )}
+
+                {feedbackTableId === weeklyTable.id && result?.status === 'pending' && (
+                  <p>
+                    {result.created
+                      ? 'Solicitud enviada. Queda pendiente de confirmación.'
+                      : 'Ya tenés una solicitud pendiente para esta mesa.'}
+                  </p>
+                )}
+
+                {feedbackTableId === weeklyTable.id && result?.status === 'confirmed' && (
+                  <p>Tu lugar en esta mesa ya está confirmado.</p>
+                )}
+
+                {feedbackTableId === weeklyTable.id && result?.status === 'waitlisted' && (
+                  <p>Ya estás en la lista de espera de esta mesa.</p>
+                )}
               </article>
             );
           })}
