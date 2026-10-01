@@ -26,6 +26,24 @@ export const router = createBrowserRouter([
       { path: '/eventos', element: <EventsPage /> },
       { path: '/mesas', element: <WeeklyTablesPage /> },
       { path: '/merch', element: <MerchandisePage /> },
+      {
+        element: <ProtectedRoute />,
+        children: [
+          {
+            path: '/mi-legajo',
+            element: <MemberProfilePage />,
+          },
+          {
+            element: <AdminRoute />,
+            children: [
+              {
+                path: '/admin',
+                element: <AdminPage />,
+              },
+            ],
+          },
+        ],
+      },
     ],
   },
   {
@@ -39,24 +57,6 @@ export const router = createBrowserRouter([
   {
     path: '/verificar-correo',
     element: <VerifyEmailPage />,
-  },
-  {
-    element: <ProtectedRoute />,
-    children: [
-      {
-        path: '/mi-legajo',
-        element: <MemberProfilePage />,
-      },
-      {
-        element: <AdminRoute />,
-        children: [
-          {
-            path: '/admin',
-            element: <AdminPage />,
-          },
-        ],
-      },
-    ],
   },
   {
     path: '*',

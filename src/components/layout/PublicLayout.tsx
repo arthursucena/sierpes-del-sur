@@ -1,5 +1,7 @@
 import { NavLink, Outlet } from 'react-router-dom';
 
+import { useAuth } from '../../features/auth/hooks/useAuth';
+
 const navigation = [
   { to: '/nosotros', label: 'Nosotros' },
   { to: '/rosario-juega-rol', label: 'Rosario Juega Rol' },
@@ -9,6 +11,8 @@ const navigation = [
 ];
 
 export function PublicLayout() {
+  const { user, loading } = useAuth();
+
   return (
     <>
       <header className="site-header">
@@ -24,7 +28,11 @@ export function PublicLayout() {
           ))}
         </nav>
 
-        <NavLink to="/ingresar">Ingresar</NavLink>
+        {!loading && (
+          <NavLink to={user ? '/mi-legajo' : '/ingresar'}>
+            {user ? 'Mi legajo' : 'Ingresar'}
+          </NavLink>
+        )}
       </header>
 
       <Outlet />
