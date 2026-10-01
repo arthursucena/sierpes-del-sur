@@ -29,10 +29,25 @@ interface ConfirmTableReservationResult {
   status: 'confirmed';
 }
 
+interface WaitlistTableReservationData {
+  reservationId: string;
+}
+
+interface WaitlistTableReservationResult {
+  reservationId: string;
+  status: 'waitlisted';
+  changed: boolean;
+}
+
 const confirmTableReservationCallable = httpsCallable<
   ConfirmTableReservationData,
   ConfirmTableReservationResult
 >(firebaseFunctions, 'confirmTableReservation');
+
+const waitlistTableReservationCallable = httpsCallable<
+  WaitlistTableReservationData,
+  WaitlistTableReservationResult
+>(firebaseFunctions, 'waitlistTableReservation');
 
 function isTableReservationStatus(value: unknown): value is TableReservationStatus {
   return (
@@ -106,6 +121,29 @@ function parseConfirmTableReservationResult(value: unknown): ConfirmTableReserva
   };
 }
 
+function parseWaitlistTableReservationResult(value: unknown): WaitlistTableReservationResult {
+  if (!value || typeof value !== 'object') {
+    throw new Error('Unexpected table reservation waitlist response');
+  }
+
+  const candidate = value as Record<string, unknown>;
+
+  if (
+    typeof candidate.reservationId !== 'string' ||
+    !candidate.reservationId.trim() ||
+    candidate.status !== 'waitlisted' ||
+    typeof candidate.changed !== 'boolean'
+  ) {
+    throw new Error('Unexpected table reservation waitlist response');
+  }
+
+  return {
+    reservationId: candidate.reservationId.trim(),
+    status: 'waitlisted',
+    changed: candidate.changed,
+  };
+}
+
 export async function getTableReservations(): Promise<AdminTableReservation[]> {
   const snapshot = await getDocs(collection(firestore, 'tableReservations'));
 
@@ -126,4 +164,20 @@ export async function confirmTableReservation(
   });
 
   return parseConfirmTableReservationResult(result.data);
+}
+
+export async function waitlistTableReservation(
+  reservationId: string,
+): Promise<WaitlistTableReservationResult> {
+  const normalizedReservationId = reservationId.trim();
+
+  if (!normalizedReservationId) {
+    throw new Error('Reservation ID is required');
+  }
+
+  const result = await waitlistTableReservationCallable({
+    reservationId: normalizedReservationId,
+  });
+
+  return parseWaitlistTableReservationResult(result.data);
 }

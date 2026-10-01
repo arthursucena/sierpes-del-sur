@@ -17,3 +17,7 @@ export {
 export {
   confirmTableReservation,
 } from "./weeklyTables/confirmTableReservationCallable";
+
+export {
+  waitlistTableReservation,
+} from "./weeklyTables/waitlistTableReservationCallable";

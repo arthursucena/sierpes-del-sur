@@ -17,9 +17,10 @@ export function TableReservationAdminSection() {
   const {
     reservations,
     loading: reservationsLoading,
-    confirmingReservationId,
+    activeAction,
     error: reservationError,
     confirmReservation,
+    waitlistReservation,
   } = useTableReservationAdmin();
 
   const [members, setMembers] = useState<Member[]>([]);
@@ -122,19 +123,47 @@ export function TableReservationAdminSection() {
                   <td>{weeklyTable?.system ?? '—'}</td>
                   <td>{statusLabels[reservation.status]}</td>
                   <td>
-                    {reservation.status === 'pending' ? (
+                    {reservation.status === 'pending' && (
+                      <>
+                        <button
+                          type="button"
+                          disabled={activeAction !== null}
+                          onClick={() => void confirmReservation(reservation.id)}
+                        >
+                          {activeAction?.reservationId === reservation.id &&
+                          activeAction.type === 'confirm'
+                            ? 'Confirmando...'
+                            : 'Confirmar'}
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={activeAction !== null}
+                          onClick={() => void waitlistReservation(reservation.id)}
+                        >
+                          {activeAction?.reservationId === reservation.id &&
+                          activeAction.type === 'waitlist'
+                            ? 'Pasando a lista...'
+                            : 'Lista de espera'}
+                        </button>
+                      </>
+                    )}
+
+                    {reservation.status === 'waitlisted' && (
                       <button
                         type="button"
-                        disabled={confirmingReservationId !== null}
+                        disabled={activeAction !== null}
                         onClick={() => void confirmReservation(reservation.id)}
                       >
-                        {confirmingReservationId === reservation.id
+                        {activeAction?.reservationId === reservation.id &&
+                        activeAction.type === 'confirm'
                           ? 'Confirmando...'
                           : 'Confirmar'}
                       </button>
-                    ) : (
-                      '—'
                     )}
+
+                    {(reservation.status === 'confirmed' || reservation.status === 'cancelled') &&
+                      '—'}
                   </td>
                 </tr>
               );

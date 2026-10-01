@@ -3,25 +3,34 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   confirmTableReservation,
   getTableReservations,
+  waitlistTableReservation,
   type AdminTableReservation,
 } from '../services/tableReservationAdminService';
+
+type ReservationAdminActionType = 'confirm' | 'waitlist';
+
+interface ReservationAdminAction {
+  reservationId: string;
+  type: ReservationAdminActionType;
+}
 
 interface TableReservationAdminState {
   reservations: AdminTableReservation[];
   loading: boolean;
-  confirmingReservationId: string | null;
+  activeAction: ReservationAdminAction | null;
   error: string | null;
 }
 
 interface UseTableReservationAdminResult extends TableReservationAdminState {
   confirmReservation: (reservationId: string) => Promise<boolean>;
+  waitlistReservation: (reservationId: string) => Promise<boolean>;
   reload: () => Promise<void>;
 }
 
 export function useTableReservationAdmin(): UseTableReservationAdminResult {
   const [reservations, setReservations] = useState<AdminTableReservation[]>([]);
   const [loading, setLoading] = useState(true);
-  const [confirmingReservationId, setConfirmingReservationId] = useState<string | null>(null);
+  const [activeAction, setActiveAction] = useState<ReservationAdminAction | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const loadReservations = useCallback(async () => {
@@ -67,11 +76,14 @@ export function useTableReservationAdmin(): UseTableReservationAdminResult {
 
   const confirmReservation = useCallback(
     async (reservationId: string): Promise<boolean> => {
-      if (confirmingReservationId) {
+      if (activeAction) {
         return false;
       }
 
-      setConfirmingReservationId(reservationId);
+      setActiveAction({
+        reservationId,
+        type: 'confirm',
+      });
       setError(null);
 
       try {
@@ -83,18 +95,46 @@ export function useTableReservationAdmin(): UseTableReservationAdminResult {
         setError('No pudimos confirmar la reserva.');
         return false;
       } finally {
-        setConfirmingReservationId(null);
+        setActiveAction(null);
       }
     },
-    [confirmingReservationId, loadReservations],
+    [activeAction, loadReservations],
+  );
+
+  const waitlistReservation = useCallback(
+    async (reservationId: string): Promise<boolean> => {
+      if (activeAction) {
+        return false;
+      }
+
+      setActiveAction({
+        reservationId,
+        type: 'waitlist',
+      });
+      setError(null);
+
+      try {
+        await waitlistTableReservation(reservationId);
+        await loadReservations();
+        return true;
+      } catch (waitlistError: unknown) {
+        console.error('Error waitlisting table reservation:', waitlistError);
+        setError('No pudimos pasar la reserva a lista de espera.');
+        return false;
+      } finally {
+        setActiveAction(null);
+      }
+    },
+    [activeAction, loadReservations],
   );
 
   return {
     reservations,
     loading,
-    confirmingReservationId,
+    activeAction,
     error,
     confirmReservation,
+    waitlistReservation,
     reload: loadReservations,
   };
 }
