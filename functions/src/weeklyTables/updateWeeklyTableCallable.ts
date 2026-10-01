@@ -124,17 +124,51 @@ export async function handleUpdateWeeklyTable(
 
   const candidate = request.data.update as Record<string, unknown>;
 
+  const {
+    title,
+    system,
+    gameMasterName,
+    weekday,
+    startsAt,
+    timeZone,
+    locationName,
+    capacity,
+    beginnerFriendly,
+    status,
+  } = candidate;
+
+  if (
+    typeof title !== "string" ||
+    typeof system !== "string" ||
+    typeof gameMasterName !== "string" ||
+    typeof weekday !== "number" ||
+    typeof startsAt !== "string" ||
+    typeof timeZone !== "string" ||
+    (
+      locationName !== undefined &&
+      typeof locationName !== "string"
+    ) ||
+    typeof capacity !== "number" ||
+    typeof beginnerFriendly !== "boolean" ||
+    (status !== "open" && status !== "paused")
+  ) {
+    throw new HttpsError(
+      "invalid-argument",
+      "Los datos de la mesa no son válidos.",
+    );
+  }
+
   const update: WeeklyTableUpdate = {
-    title: candidate.title as string,
-    system: candidate.system as string,
-    gameMasterName: candidate.gameMasterName as string,
-    weekday: candidate.weekday as number,
-    startsAt: candidate.startsAt as string,
-    timeZone: candidate.timeZone as string,
-    locationName: candidate.locationName as string | undefined,
-    capacity: candidate.capacity as number,
-    beginnerFriendly: candidate.beginnerFriendly as boolean,
-    status: candidate.status as WeeklyTableUpdate["status"],
+    title,
+    system,
+    gameMasterName,
+    weekday,
+    startsAt,
+    timeZone,
+    ...(locationName !== undefined ? {locationName} : {}),
+    capacity,
+    beginnerFriendly,
+    status,
   };
 
   try {

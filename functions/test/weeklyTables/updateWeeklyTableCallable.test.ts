@@ -103,6 +103,50 @@ describe("handleUpdateWeeklyTable", () => {
     expect(service).not.toHaveBeenCalled();
   });
 
+  it.each([
+    {
+      field: "capacity",
+      value: "6",
+    },
+    {
+      field: "beginnerFriendly",
+      value: "true",
+    },
+    {
+      field: "status",
+      value: "archived",
+    },
+    {
+      field: "locationName",
+      value: 123,
+    },
+  ])(
+    "rejects invalid runtime type for $field",
+    async ({field, value}) => {
+      const service = vi.fn();
+
+      const invalidUpdate = {
+        ...validUpdate,
+        [field]: value,
+      };
+
+      await expect(
+        handleUpdateWeeklyTable(
+          createRequest(
+            "table-1",
+            invalidUpdate,
+            "admin-uid",
+          ),
+          service,
+        ),
+      ).rejects.toMatchObject({
+        code: "invalid-argument",
+      });
+
+      expect(service).not.toHaveBeenCalled();
+    },
+  );
+
   it("derives admin uid exclusively from authentication", async () => {
     const result: UpdateWeeklyTableResult = {
       weeklyTableId: "table-1",
