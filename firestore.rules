@@ -120,6 +120,11 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    match /tableReservations/{reservationId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
     match /weeklyTables/{weeklyTableId} {
       allow read: if resource.data.status == 'open' || isAdmin();
 

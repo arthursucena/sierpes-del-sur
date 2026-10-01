@@ -80,6 +80,16 @@ async function seedData() {
       isFlagship: false,
     });
 
+    await setDoc(doc(db, 'tableReservations', 'reservation-pending'), {
+      weeklyTableId: 'open-table',
+      requester: {
+        type: 'member',
+        memberId: 'other-member',
+      },
+      status: 'pending',
+      createdAt: '2026-10-01T12:00:00.000Z',
+    });
+
     await setDoc(doc(db, 'weeklyTables', 'open-table'), {
       title: 'La llamada de Cthulhu',
       system: 'Call of Cthulhu',
@@ -388,6 +398,67 @@ describe('Firestore security rules', () => {
         timeZone: 'America/Argentina/Cordoba',
         status: 'draft',
         isFlagship: false,
+      }),
+    );
+  });
+
+  test('an admin can list table reservations', async () => {
+    await seedData();
+    const db = testEnvironment
+      .authenticatedContext('arthur-uid', { email_verified: true })
+      .firestore();
+
+    await assertSucceeds(getDocs(collection(db, 'tableReservations')));
+  });
+
+  test('a regular member cannot list table reservations', async () => {
+    await seedData();
+    const db = testEnvironment
+      .authenticatedContext('other-uid', { email_verified: true })
+      .firestore();
+
+    await assertFails(getDocs(collection(db, 'tableReservations')));
+  });
+
+  test('an unauthenticated visitor cannot read a table reservation', async () => {
+    await seedData();
+    const db = testEnvironment.unauthenticatedContext().firestore();
+
+    await assertFails(getDoc(doc(db, 'tableReservations', 'reservation-pending')));
+  });
+
+  test('an admin cannot write table reservations directly', async () => {
+    await seedData();
+    const db = testEnvironment
+      .authenticatedContext('arthur-uid', { email_verified: true })
+      .firestore();
+
+    await assertFails(
+      setDoc(
+        doc(db, 'tableReservations', 'reservation-pending'),
+        {
+          status: 'confirmed',
+        },
+        { merge: true },
+      ),
+    );
+  });
+
+  test('a regular member cannot create table reservations directly', async () => {
+    await seedData();
+    const db = testEnvironment
+      .authenticatedContext('other-uid', { email_verified: true })
+      .firestore();
+
+    await assertFails(
+      setDoc(doc(db, 'tableReservations', 'client-created-reservation'), {
+        weeklyTableId: 'open-table',
+        requester: {
+          type: 'member',
+          memberId: 'other-member',
+        },
+        status: 'pending',
+        createdAt: '2026-10-01T12:00:00.000Z',
       }),
     );
   });
