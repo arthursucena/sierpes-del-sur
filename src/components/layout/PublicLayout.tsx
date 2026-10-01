@@ -1,6 +1,8 @@
 import { NavLink, Outlet } from 'react-router-dom';
 
+import { useAccount } from '../../features/auth/hooks/useAccount';
 import { useAuth } from '../../features/auth/hooks/useAuth';
+import { signOutCurrentUser } from '../../features/auth/services/authService';
 
 const navigation = [
   { to: '/nosotros', label: 'Nosotros' },
@@ -11,7 +13,10 @@ const navigation = [
 ];
 
 export function PublicLayout() {
-  const { user, loading } = useAuth();
+  const { user, loading: authLoading } = useAuth();
+  const { account, loading: accountLoading } = useAccount();
+
+  const sessionLoading = authLoading || (Boolean(user) && accountLoading);
 
   return (
     <>
@@ -28,11 +33,19 @@ export function PublicLayout() {
           ))}
         </nav>
 
-        {!loading && (
-          <NavLink to={user ? '/mi-legajo' : '/ingresar'}>
-            {user ? 'Mi legajo' : 'Ingresar'}
-          </NavLink>
-        )}
+        {!sessionLoading &&
+          (account?.role === 'admin' ? (
+            <div className="session-actions">
+              <NavLink to="/admin">Administración</NavLink>
+              <button type="button" onClick={() => void signOutCurrentUser()}>
+                Cerrar sesión
+              </button>
+            </div>
+          ) : user ? (
+            <NavLink to="/mi-legajo">Mi legajo</NavLink>
+          ) : (
+            <NavLink to="/ingresar">Ingresar</NavLink>
+          ))}
       </header>
 
       <Outlet />

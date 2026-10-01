@@ -5,6 +5,7 @@ import { EventAdminSection } from '../features/events/components/EventAdminSecti
 import { MemberForm } from '../features/members/components/MemberForm';
 import { getMembers } from '../features/members/services/memberService';
 import type { Member } from '../features/members/types/member';
+import { TableReservationAdminSection } from '../features/weekly-tables/components/TableReservationAdminSection';
 
 export function AdminPage() {
   const { account } = useAccount();
@@ -103,6 +104,8 @@ export function AdminPage() {
       </section>
 
       <EventAdminSection />
+
+      <TableReservationAdminSection />
     </main>
   );
 }
