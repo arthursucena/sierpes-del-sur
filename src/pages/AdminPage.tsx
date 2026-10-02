@@ -7,9 +7,11 @@ import { getMembers } from '../features/members/services/memberService';
 import type { Member } from '../features/members/types/member';
 import { WeeklyTableAdminSection } from '../features/weekly-tables/components/WeeklyTableAdminSection';
 import { TableReservationAdminSection } from '../features/weekly-tables/components/TableReservationAdminSection';
+import { useWeeklyTableAdmin } from '../features/weekly-tables/hooks/useWeeklyTableAdmin';
 
 export function AdminPage() {
   const { account } = useAccount();
+  const weeklyTableAdmin = useWeeklyTableAdmin();
 
   const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(true);
@@ -106,9 +108,12 @@ export function AdminPage() {
 
       <EventAdminSection />
 
-      <WeeklyTableAdminSection />
+      <WeeklyTableAdminSection admin={weeklyTableAdmin} />
 
-      <TableReservationAdminSection />
+      <TableReservationAdminSection
+        weeklyTables={weeklyTableAdmin.weeklyTables}
+        adjustConfirmedCount={weeklyTableAdmin.adjustConfirmedCount}
+      />
     </main>
   );
 }

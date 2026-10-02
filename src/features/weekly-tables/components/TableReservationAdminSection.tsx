@@ -3,7 +3,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { getMembers } from '../../members/services/memberService';
 import type { Member } from '../../members/types/member';
 import { useTableReservationAdmin } from '../hooks/useTableReservationAdmin';
-import { getWeeklyTables } from '../services/weeklyTableService';
 import type { WeeklyTable } from '../types/weeklyTable';
 
 const statusLabels = {
@@ -13,7 +12,15 @@ const statusLabels = {
   cancelled: 'Cancelada',
 } as const;
 
-export function TableReservationAdminSection() {
+interface TableReservationAdminSectionProps {
+  weeklyTables: WeeklyTable[];
+  adjustConfirmedCount: (weeklyTableId: string, delta: 1 | -1) => void;
+}
+
+export function TableReservationAdminSection({
+  weeklyTables,
+  adjustConfirmedCount,
+}: TableReservationAdminSectionProps) {
   const {
     reservations,
     loading: reservationsLoading,
@@ -21,21 +28,20 @@ export function TableReservationAdminSection() {
     error: reservationError,
     confirmReservation,
     waitlistReservation,
+    cancelReservation,
   } = useTableReservationAdmin();
 
   const [members, setMembers] = useState<Member[]>([]);
-  const [weeklyTables, setWeeklyTables] = useState<WeeklyTable[]>([]);
   const [relatedDataLoading, setRelatedDataLoading] = useState(true);
   const [relatedDataError, setRelatedDataError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
 
-    Promise.all([getMembers(), getWeeklyTables()])
-      .then(([memberRecords, tableRecords]) => {
+    getMembers()
+      .then((memberRecords) => {
         if (active) {
           setMembers(memberRecords);
-          setWeeklyTables(tableRecords);
           setRelatedDataError(null);
         }
       })
@@ -86,6 +92,29 @@ export function TableReservationAdminSection() {
   const loading = reservationsLoading || relatedDataLoading;
   const error = reservationError ?? relatedDataError;
 
+  async function handleConfirmReservation(
+    reservationId: string,
+    weeklyTableId: string,
+  ): Promise<void> {
+    const result = await confirmReservation(reservationId);
+
+    if (result.succeeded && result.changed) {
+      adjustConfirmedCount(weeklyTableId, 1);
+    }
+  }
+
+  async function handleCancelReservation(
+    reservationId: string,
+    weeklyTableId: string,
+    previousStatus: 'pending' | 'confirmed' | 'waitlisted' | 'cancelled',
+  ): Promise<void> {
+    const result = await cancelReservation(reservationId);
+
+    if (result.succeeded && result.changed && previousStatus === 'confirmed') {
+      adjustConfirmedCount(weeklyTableId, -1);
+    }
+  }
+
   return (
     <section aria-labelledby="table-reservations-admin-heading">
       <h2 id="table-reservations-admin-heading">Solicitudes de mesas</h2>
@@ -128,7 +157,9 @@ export function TableReservationAdminSection() {
                         <button
                           type="button"
                           disabled={activeAction !== null}
-                          onClick={() => void confirmReservation(reservation.id)}
+                          onClick={() =>
+                            void handleConfirmReservation(reservation.id, reservation.weeklyTableId)
+                          }
                         >
                           {activeAction?.reservationId === reservation.id &&
                           activeAction.type === 'confirm'
@@ -146,24 +177,80 @@ export function TableReservationAdminSection() {
                             ? 'Pasando a lista...'
                             : 'Lista de espera'}
                         </button>
+
+                        <button
+                          type="button"
+                          disabled={activeAction !== null}
+                          onClick={() =>
+                            void handleCancelReservation(
+                              reservation.id,
+                              reservation.weeklyTableId,
+                              reservation.status,
+                            )
+                          }
+                        >
+                          {activeAction?.reservationId === reservation.id &&
+                          activeAction.type === 'cancel'
+                            ? 'Rechazando...'
+                            : 'Rechazar'}
+                        </button>
                       </>
                     )}
 
                     {reservation.status === 'waitlisted' && (
+                      <>
+                        <button
+                          type="button"
+                          disabled={activeAction !== null}
+                          onClick={() =>
+                            void handleConfirmReservation(reservation.id, reservation.weeklyTableId)
+                          }
+                        >
+                          {activeAction?.reservationId === reservation.id &&
+                          activeAction.type === 'confirm'
+                            ? 'Confirmando...'
+                            : 'Confirmar'}
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={activeAction !== null}
+                          onClick={() =>
+                            void handleCancelReservation(
+                              reservation.id,
+                              reservation.weeklyTableId,
+                              reservation.status,
+                            )
+                          }
+                        >
+                          {activeAction?.reservationId === reservation.id &&
+                          activeAction.type === 'cancel'
+                            ? 'Cancelando...'
+                            : 'Cancelar'}
+                        </button>
+                      </>
+                    )}
+
+                    {reservation.status === 'confirmed' && (
                       <button
                         type="button"
                         disabled={activeAction !== null}
-                        onClick={() => void confirmReservation(reservation.id)}
+                        onClick={() =>
+                          void handleCancelReservation(
+                            reservation.id,
+                            reservation.weeklyTableId,
+                            reservation.status,
+                          )
+                        }
                       >
                         {activeAction?.reservationId === reservation.id &&
-                        activeAction.type === 'confirm'
-                          ? 'Confirmando...'
-                          : 'Confirmar'}
+                        activeAction.type === 'cancel'
+                          ? 'Cancelando...'
+                          : 'Cancelar'}
                       </button>
                     )}
 
-                    {(reservation.status === 'confirmed' || reservation.status === 'cancelled') &&
-                      '—'}
+                    {reservation.status === 'cancelled' && '—'}
                   </td>
                 </tr>
               );

@@ -14,11 +14,12 @@ interface WeeklyTableAdminState {
   error: string | null;
 }
 
-interface UseWeeklyTableAdminResult extends WeeklyTableAdminState {
+export interface UseWeeklyTableAdminResult extends WeeklyTableAdminState {
   saveWeeklyTable: (
     weeklyTableId: string,
     update: WeeklyTableAdminUpdate,
   ) => Promise<WeeklyTable | null>;
+  adjustConfirmedCount: (weeklyTableId: string, delta: 1 | -1) => void;
 }
 
 export function useWeeklyTableAdmin(): UseWeeklyTableAdminResult {
@@ -108,11 +109,38 @@ export function useWeeklyTableAdmin(): UseWeeklyTableAdminResult {
     [loadWeeklyTables],
   );
 
+  const adjustConfirmedCount = useCallback((weeklyTableId: string, delta: 1 | -1) => {
+    setWeeklyTables((currentTables) =>
+      currentTables.map((table) => {
+        if (table.id !== weeklyTableId) {
+          return table;
+        }
+
+        const confirmedCount = table.confirmedCount + delta;
+
+        if (confirmedCount < 0 || confirmedCount > table.capacity) {
+          console.error('Invalid local weekly table occupancy adjustment', {
+            weeklyTableId,
+            confirmedCount,
+            capacity: table.capacity,
+          });
+          return table;
+        }
+
+        return {
+          ...table,
+          confirmedCount,
+        };
+      }),
+    );
+  }, []);
+
   return {
     weeklyTables,
     loading,
     savingTableId,
     error,
     saveWeeklyTable,
+    adjustConfirmedCount,
   };
 }

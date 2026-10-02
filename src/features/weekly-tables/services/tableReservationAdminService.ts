@@ -27,6 +27,7 @@ interface ConfirmTableReservationData {
 interface ConfirmTableReservationResult {
   reservationId: string;
   status: 'confirmed';
+  changed: boolean;
 }
 
 interface WaitlistTableReservationData {
@@ -39,6 +40,16 @@ interface WaitlistTableReservationResult {
   changed: boolean;
 }
 
+interface CancelTableReservationData {
+  reservationId: string;
+}
+
+interface CancelTableReservationResult {
+  reservationId: string;
+  status: 'cancelled';
+  changed: boolean;
+}
+
 const confirmTableReservationCallable = httpsCallable<
   ConfirmTableReservationData,
   ConfirmTableReservationResult
@@ -48,6 +59,11 @@ const waitlistTableReservationCallable = httpsCallable<
   WaitlistTableReservationData,
   WaitlistTableReservationResult
 >(firebaseFunctions, 'waitlistTableReservation');
+
+const cancelTableReservationCallable = httpsCallable<
+  CancelTableReservationData,
+  CancelTableReservationResult
+>(firebaseFunctions, 'cancelTableReservation');
 
 function isTableReservationStatus(value: unknown): value is TableReservationStatus {
   return (
@@ -110,14 +126,16 @@ function parseConfirmTableReservationResult(value: unknown): ConfirmTableReserva
   if (
     typeof candidate.reservationId !== 'string' ||
     !candidate.reservationId.trim() ||
-    candidate.status !== 'confirmed'
+    candidate.status !== 'confirmed' ||
+    typeof candidate.changed !== 'boolean'
   ) {
     throw new Error('Unexpected table reservation confirmation response');
   }
 
   return {
-    reservationId: candidate.reservationId,
+    reservationId: candidate.reservationId.trim(),
     status: 'confirmed',
+    changed: candidate.changed,
   };
 }
 
@@ -140,6 +158,29 @@ function parseWaitlistTableReservationResult(value: unknown): WaitlistTableReser
   return {
     reservationId: candidate.reservationId.trim(),
     status: 'waitlisted',
+    changed: candidate.changed,
+  };
+}
+
+function parseCancelTableReservationResult(value: unknown): CancelTableReservationResult {
+  if (!value || typeof value !== 'object') {
+    throw new Error('Unexpected table reservation cancellation response');
+  }
+
+  const candidate = value as Record<string, unknown>;
+
+  if (
+    typeof candidate.reservationId !== 'string' ||
+    !candidate.reservationId.trim() ||
+    candidate.status !== 'cancelled' ||
+    typeof candidate.changed !== 'boolean'
+  ) {
+    throw new Error('Unexpected table reservation cancellation response');
+  }
+
+  return {
+    reservationId: candidate.reservationId.trim(),
+    status: 'cancelled',
     changed: candidate.changed,
   };
 }
@@ -180,4 +221,20 @@ export async function waitlistTableReservation(
   });
 
   return parseWaitlistTableReservationResult(result.data);
+}
+
+export async function cancelTableReservation(
+  reservationId: string,
+): Promise<CancelTableReservationResult> {
+  const normalizedReservationId = reservationId.trim();
+
+  if (!normalizedReservationId) {
+    throw new Error('Reservation ID is required');
+  }
+
+  const result = await cancelTableReservationCallable({
+    reservationId: normalizedReservationId,
+  });
+
+  return parseCancelTableReservationResult(result.data);
 }

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 
-import { useWeeklyTableAdmin } from '../hooks/useWeeklyTableAdmin';
+import type { UseWeeklyTableAdminResult } from '../hooks/useWeeklyTableAdmin';
 import type { WeeklyTableAdminUpdate } from '../services/weeklyTableAdminService';
 import type { IsoWeekday, WeeklyTable, WeeklyTableStatus } from '../types/weeklyTable';
 
@@ -212,8 +212,12 @@ function WeeklyTableEditor({ table, saving, onSave }: WeeklyTableEditorProps) {
   );
 }
 
-export function WeeklyTableAdminSection() {
-  const { weeklyTables, loading, savingTableId, error, saveWeeklyTable } = useWeeklyTableAdmin();
+interface WeeklyTableAdminSectionProps {
+  admin: UseWeeklyTableAdminResult;
+}
+
+export function WeeklyTableAdminSection({ admin }: WeeklyTableAdminSectionProps) {
+  const { weeklyTables, loading, savingTableId, error, saveWeeklyTable } = admin;
 
   return (
     <section aria-labelledby="weekly-table-admin-heading">

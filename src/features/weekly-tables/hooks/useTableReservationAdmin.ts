@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
+  cancelTableReservation,
   confirmTableReservation,
   getTableReservations,
   waitlistTableReservation,
   type AdminTableReservation,
 } from '../services/tableReservationAdminService';
 
-type ReservationAdminActionType = 'confirm' | 'waitlist';
+type ReservationAdminActionType = 'confirm' | 'waitlist' | 'cancel';
 
 interface ReservationAdminAction {
   reservationId: string;
@@ -21,9 +22,15 @@ interface TableReservationAdminState {
   error: string | null;
 }
 
+export interface ReservationMutationResult {
+  succeeded: boolean;
+  changed: boolean;
+}
+
 interface UseTableReservationAdminResult extends TableReservationAdminState {
-  confirmReservation: (reservationId: string) => Promise<boolean>;
+  confirmReservation: (reservationId: string) => Promise<ReservationMutationResult>;
   waitlistReservation: (reservationId: string) => Promise<boolean>;
+  cancelReservation: (reservationId: string) => Promise<ReservationMutationResult>;
   reload: () => Promise<void>;
 }
 
@@ -32,6 +39,7 @@ export function useTableReservationAdmin(): UseTableReservationAdminResult {
   const [loading, setLoading] = useState(true);
   const [activeAction, setActiveAction] = useState<ReservationAdminAction | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const actionInFlightRef = useRef(false);
 
   const loadReservations = useCallback(async () => {
     try {
@@ -75,11 +83,12 @@ export function useTableReservationAdmin(): UseTableReservationAdminResult {
   }, []);
 
   const confirmReservation = useCallback(
-    async (reservationId: string): Promise<boolean> => {
-      if (activeAction) {
-        return false;
+    async (reservationId: string): Promise<ReservationMutationResult> => {
+      if (actionInFlightRef.current) {
+        return { succeeded: false, changed: false };
       }
 
+      actionInFlightRef.current = true;
       setActiveAction({
         reservationId,
         type: 'confirm',
@@ -87,26 +96,32 @@ export function useTableReservationAdmin(): UseTableReservationAdminResult {
       setError(null);
 
       try {
-        await confirmTableReservation(reservationId);
+        const result = await confirmTableReservation(reservationId);
         await loadReservations();
-        return true;
+
+        return {
+          succeeded: true,
+          changed: result.changed,
+        };
       } catch (confirmationError: unknown) {
         console.error('Error confirming table reservation:', confirmationError);
         setError('No pudimos confirmar la reserva.');
-        return false;
+        return { succeeded: false, changed: false };
       } finally {
+        actionInFlightRef.current = false;
         setActiveAction(null);
       }
     },
-    [activeAction, loadReservations],
+    [loadReservations],
   );
 
   const waitlistReservation = useCallback(
     async (reservationId: string): Promise<boolean> => {
-      if (activeAction) {
+      if (actionInFlightRef.current) {
         return false;
       }
 
+      actionInFlightRef.current = true;
       setActiveAction({
         reservationId,
         type: 'waitlist',
@@ -122,10 +137,44 @@ export function useTableReservationAdmin(): UseTableReservationAdminResult {
         setError('No pudimos pasar la reserva a lista de espera.');
         return false;
       } finally {
+        actionInFlightRef.current = false;
         setActiveAction(null);
       }
     },
-    [activeAction, loadReservations],
+    [loadReservations],
+  );
+
+  const cancelReservation = useCallback(
+    async (reservationId: string): Promise<ReservationMutationResult> => {
+      if (actionInFlightRef.current) {
+        return { succeeded: false, changed: false };
+      }
+
+      actionInFlightRef.current = true;
+      setActiveAction({
+        reservationId,
+        type: 'cancel',
+      });
+      setError(null);
+
+      try {
+        const result = await cancelTableReservation(reservationId);
+        await loadReservations();
+
+        return {
+          succeeded: true,
+          changed: result.changed,
+        };
+      } catch (cancellationError: unknown) {
+        console.error('Error cancelling table reservation:', cancellationError);
+        setError('No pudimos cancelar la reserva.');
+        return { succeeded: false, changed: false };
+      } finally {
+        actionInFlightRef.current = false;
+        setActiveAction(null);
+      }
+    },
+    [loadReservations],
   );
 
   return {
@@ -135,6 +184,7 @@ export function useTableReservationAdmin(): UseTableReservationAdminResult {
     error,
     confirmReservation,
     waitlistReservation,
+    cancelReservation,
     reload: loadReservations,
   };
 }
