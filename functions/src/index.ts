@@ -15,6 +15,10 @@ export {
 } from "./weeklyTables/requestTableReservationCallable";
 
 export {
+  getMyTableReservations,
+} from "./weeklyTables/getMyTableReservationsCallable";
+
+export {
   confirmTableReservation,
 } from "./weeklyTables/confirmTableReservationCallable";
 
@@ -26,6 +30,4 @@ export {
   cancelTableReservation,
 } from "./weeklyTables/cancelTableReservationCallable";
 
-export {
-  updateWeeklyTable,
-} from "./weeklyTables/updateWeeklyTableCallable";
+export {updateWeeklyTable} from "./weeklyTables/updateWeeklyTableCallable";

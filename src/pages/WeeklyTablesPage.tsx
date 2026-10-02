@@ -17,8 +17,10 @@ export function WeeklyTablesPage() {
     feedbackTableId,
     result,
     error: reservationError,
+    loadingReservations,
     requestReservation,
-  } = useTableReservationRequest();
+    getReservationStatus,
+  } = useTableReservationRequest(user?.uid ?? null);
 
   return (
     <main className="page-shell">
@@ -41,6 +43,7 @@ export function WeeklyTablesPage() {
               weeklyTable.confirmedCount,
             );
             const full = isWeeklyTableFull(weeklyTable.capacity, weeklyTable.confirmedCount);
+            const reservationStatus = getReservationStatus(weeklyTable.id);
 
             return (
               <article key={weeklyTable.id}>
@@ -86,7 +89,7 @@ export function WeeklyTablesPage() {
 
                 {!user && !full && <Link to="/ingresar">Ingresar para reservar</Link>}
 
-                {user && !full && (
+                {user && !full && !loadingReservations && reservationStatus === null && (
                   <button
                     type="button"
                     disabled={submittingTableId !== null}
@@ -96,19 +99,23 @@ export function WeeklyTablesPage() {
                   </button>
                 )}
 
-                {full && <p>Mesa completa</p>}
+                {user && loadingReservations && !full && <p>Consultando tu reserva...</p>}
+
+                {reservationStatus === 'pending' && <p>Solicitud pendiente de confirmación.</p>}
+
+                {reservationStatus === 'confirmed' && <p>Lugar confirmado.</p>}
+
+                {reservationStatus === 'waitlisted' && <p>Estás en la lista de espera.</p>}
+
+                {full && reservationStatus !== 'confirmed' && <p>Mesa completa</p>}
 
                 {feedbackTableId === weeklyTable.id && reservationError && (
                   <p className="form-error">{reservationError}</p>
                 )}
 
-                {feedbackTableId === weeklyTable.id && result?.status === 'pending' && (
-                  <p>
-                    {result.created
-                      ? 'Solicitud enviada. Queda pendiente de confirmación.'
-                      : 'Ya tenés una solicitud pendiente para esta mesa.'}
-                  </p>
-                )}
+                {feedbackTableId === weeklyTable.id &&
+                  result?.status === 'pending' &&
+                  !result.created && <p>Ya tenés una solicitud pendiente para esta mesa.</p>}
 
                 {feedbackTableId === weeklyTable.id && result?.status === 'confirmed' && (
                   <p>Tu lugar en esta mesa ya está confirmado.</p>
