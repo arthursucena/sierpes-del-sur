@@ -47,11 +47,13 @@ export function AccountProvider({ children }: AccountProviderProps) {
       }
 
       try {
+        setAccount(null);
         setLoading(true);
         setError(null);
         setLinkStatus('ready');
 
-        let accountRecord = await getAccount(user.uid);
+        const expectedUid = user.uid;
+        let accountRecord = await getAccount(expectedUid);
 
         if (!accountRecord) {
           const linkingStatus = await linkCurrentAccount();
@@ -62,19 +64,22 @@ export function AccountProvider({ children }: AccountProviderProps) {
 
           setLinkStatus(linkingStatus);
 
-          if (linkingStatus !== 'linked') {
+          if (
+            linkingStatus !== 'linked' &&
+            linkingStatus !== 'visitor-created'
+          ) {
             setAccount(null);
             return;
           }
 
-          accountRecord = await getAccount(user.uid);
+          accountRecord = await getAccount(expectedUid);
         }
 
         if (!accountRecord) {
           throw new Error('Linked account could not be loaded');
         }
 
-        if (active) {
+        if (active && user.uid === expectedUid) {
           setAccount(accountRecord);
           setLinkStatus('linked');
         }

@@ -76,6 +76,57 @@ afterAll(async () => {
   await deleteApp(app);
 });
 
+describe("linkMemberAccountService visitor accounts", () => {
+  it("creates a visitor account when no member matches the verified email", async () => {
+    const result = await linkMemberAccountService(firestore, {
+      uid: "visitor-uid",
+      email: "visitor@example.com",
+      emailVerified: true,
+    });
+
+    expect(result).toEqual({
+      status: "visitor-created",
+    });
+
+    const account = await firestore
+      .collection("accounts")
+      .doc("visitor-uid")
+      .get();
+
+    expect(account.data()).toEqual({
+      email: "visitor@example.com",
+      role: "visitor",
+    });
+  });
+
+  it("preserves an existing admin when no member matches", async () => {
+    await firestore.collection("accounts").doc("admin-uid").set({
+      email: "admin@example.com",
+      role: "admin",
+    });
+
+    const result = await linkMemberAccountService(firestore, {
+      uid: "admin-uid",
+      email: "admin@example.com",
+      emailVerified: true,
+    });
+
+    expect(result).toEqual({
+      status: "visitor-created",
+    });
+
+    const account = await firestore
+      .collection("accounts")
+      .doc("admin-uid")
+      .get();
+
+    expect(account.data()).toEqual({
+      email: "admin@example.com",
+      role: "admin",
+    });
+  });
+});
+
 describe("linkMemberAccountService integration", () => {
   it("creates the account and member claim atomically", async () => {
     await createMember("member-1", "member@example.com");

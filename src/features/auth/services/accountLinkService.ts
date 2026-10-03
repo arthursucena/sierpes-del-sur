@@ -4,7 +4,7 @@ import { firebaseFunctions } from '../../../services/firebase/functions';
 import type { AccountLinkStatus } from '../types/auth';
 
 interface LinkMemberAccountResponse {
-  status: 'linked' | 'no-member' | 'duplicate-member';
+  status: 'linked' | 'visitor-created' | 'duplicate-member';
   memberId?: string;
 }
 
@@ -20,8 +20,8 @@ export async function linkCurrentAccount(): Promise<AccountLinkStatus> {
     case 'linked':
       return 'linked';
 
-    case 'no-member':
-      return 'no-member';
+    case 'visitor-created':
+      return 'visitor-created';
 
     case 'duplicate-member':
       return 'duplicate-member';

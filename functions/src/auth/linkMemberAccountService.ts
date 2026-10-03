@@ -51,8 +51,37 @@ export async function linkMemberAccountService(
     members,
   });
 
-  if (discoveryDecision.status !== "linked") {
+  if (discoveryDecision.status === "duplicate-member") {
     return discoveryDecision;
+  }
+
+  if (discoveryDecision.status === "no-member") {
+    const accountReference = firestore.collection("accounts").doc(request.uid);
+
+    return firestore.runTransaction(async (transaction) => {
+      const accountSnapshot = await transaction.get(accountReference);
+
+      if (accountSnapshot.exists) {
+        const roleValue = accountSnapshot.get("role");
+
+        if (
+          roleValue !== "visitor" &&
+          roleValue !== "member" &&
+          roleValue !== "admin"
+        ) {
+          throw new Error("INVALID_EXISTING_ACCOUNT");
+        }
+
+        return {status: "visitor-created"} as const;
+      }
+
+      transaction.create(accountReference, {
+        email: normalizedEmail,
+        role: "visitor",
+      });
+
+      return {status: "visitor-created"} as const;
+    });
   }
 
   const memberId = discoveryDecision.memberId;

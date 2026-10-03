@@ -11,8 +11,18 @@ interface LocationState {
   };
 }
 
-function getDefaultDestination(role: 'member' | 'admin' | undefined): string {
-  return role === 'admin' ? '/admin' : '/mi-legajo';
+function getDefaultDestination(
+  role: 'visitor' | 'member' | 'admin' | undefined,
+): string {
+  if (role === 'admin') {
+    return '/admin';
+  }
+
+  if (role === 'member') {
+    return '/mi-legajo';
+  }
+
+  return '/';
 }
 
 export function LoginPage() {
@@ -58,12 +68,14 @@ export function LoginPage() {
     return <Navigate to="/verificar-correo" replace />;
   }
 
-  if (user && accountLoading) {
+  if (user && (accountLoading || (account && account.uid !== user.uid))) {
     return <main className="page-shell">Verificando tu cuenta...</main>;
   }
 
   if (user) {
-    const destination = requestedDestination ?? getDefaultDestination(account?.role);
+    const currentAccount = account?.uid === user.uid ? account : null;
+    const destination =
+      requestedDestination ?? getDefaultDestination(currentAccount?.role);
 
     return <Navigate to={destination} replace />;
   }
