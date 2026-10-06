@@ -60,7 +60,7 @@ export function AdminPage() {
   }
 
   return (
-    <main className="page-shell">
+    <main className="page-shell admin-page">
       <p className="eyebrow">Administración</p>
       <h1>Sierpes del Sur</h1>
       <p className="intro">Sesión administrativa activa para {account?.email}.</p>
@@ -106,7 +106,7 @@ export function AdminPage() {
         )}
       </section>
 
-      <EventAdminSection />
+      <EventAdminSection members={members} />
 
       <WeeklyTableAdminSection admin={weeklyTableAdmin} />
 

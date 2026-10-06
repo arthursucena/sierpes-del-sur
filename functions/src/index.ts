@@ -31,3 +31,19 @@ export {
 } from "./weeklyTables/cancelTableReservationCallable";
 
 export {updateWeeklyTable} from "./weeklyTables/updateWeeklyTableCallable";
+
+export {
+  recordMemberParticipation,
+} from "./memberParticipations/recordMemberParticipationCallable";
+
+export {
+  getMemberParticipation,
+} from "./memberParticipations/getMemberParticipationCallable";
+
+export {
+  listEventParticipations,
+} from "./memberParticipations/listEventParticipationsCallable";
+
+export {
+  deleteMemberParticipation,
+} from "./memberParticipations/deleteMemberParticipationCallable";
