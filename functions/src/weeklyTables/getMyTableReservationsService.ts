@@ -3,7 +3,8 @@ import {Firestore} from "firebase-admin/firestore";
 export type MyTableReservationStatus =
   | "pending"
   | "confirmed"
-  | "waitlisted";
+  | "waitlisted"
+  | "cancelled";
 
 export interface MyTableReservation {
   reservationId: string;
@@ -21,22 +22,23 @@ export interface GetMyTableReservationsInput {
  * @param {unknown} value Stored reservation status.
  * @return {boolean} Whether the value is an active reservation status.
  */
-function isActiveReservationStatus(
+function isReservationStatus(
   value: unknown,
 ): value is MyTableReservationStatus {
   return (
     value === "pending" ||
     value === "confirmed" ||
-    value === "waitlisted"
+    value === "waitlisted" ||
+    value === "cancelled"
   );
 }
 
 /**
- * Returns active weekly-table reservations owned by the authenticated member.
+ * Returns weekly-table reservations owned by the authenticated member.
  *
  * @param {Firestore} db Firestore Admin instance.
  * @param {GetMyTableReservationsInput} input Trusted caller identity.
- * @return {Promise<MyTableReservation[]>} Active reservations.
+ * @return {Promise<MyTableReservation[]>} Member reservations.
  */
 export async function getMyTableReservationsService(
   db: Firestore,
@@ -81,7 +83,7 @@ export async function getMyTableReservationsService(
       data.requester?.memberId !== memberId ||
       typeof data.weeklyTableId !== "string" ||
       !data.weeklyTableId.trim() ||
-      !isActiveReservationStatus(data.status)
+      !isReservationStatus(data.status)
     ) {
       continue;
     }

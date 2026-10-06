@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 
+import { useAccount } from '../features/auth/hooks/useAccount';
 import { useAuth } from '../features/auth/hooks/useAuth';
 import { usePublicWeeklyTables } from '../features/weekly-tables/hooks/usePublicWeeklyTables';
 import { useTableReservationRequest } from '../features/weekly-tables/hooks/useTableReservationRequest';
@@ -11,6 +12,7 @@ import { formatWeeklyTableSchedule } from '../features/weekly-tables/utils/weekl
 
 export function WeeklyTablesPage() {
   const { user } = useAuth();
+  const { account } = useAccount();
   const { weeklyTables, loading, error } = usePublicWeeklyTables();
   const {
     submittingTableId,
@@ -20,7 +22,10 @@ export function WeeklyTablesPage() {
     loadingReservations,
     requestReservation,
     getReservationStatus,
-  } = useTableReservationRequest(user?.uid ?? null);
+  } = useTableReservationRequest(
+    user?.uid ?? null,
+    account?.role === 'member' ? account.memberId ?? null : null,
+  );
 
   return (
     <main className="page-shell">
@@ -89,7 +94,10 @@ export function WeeklyTablesPage() {
 
                 {!user && !full && <Link to="/ingresar">Ingresar para reservar</Link>}
 
-                {user && !full && !loadingReservations && reservationStatus === null && (
+                {user &&
+                  !full &&
+                  !loadingReservations &&
+                  (reservationStatus === null || reservationStatus === 'cancelled') && (
                   <button
                     type="button"
                     disabled={submittingTableId !== null}
@@ -105,7 +113,13 @@ export function WeeklyTablesPage() {
 
                 {reservationStatus === 'confirmed' && <p>Lugar confirmado.</p>}
 
-                {reservationStatus === 'waitlisted' && <p>Estás en la lista de espera.</p>}
+                {reservationStatus === 'waitlisted' && (
+                  <p>Estás en lista de espera.</p>
+                )}
+
+                {reservationStatus === 'cancelled' && (
+                  <p>Solicitud cancelada.</p>
+                )}
 
                 {full && reservationStatus !== 'confirmed' && <p>Mesa completa</p>}
 

@@ -178,16 +178,27 @@ describe("getMyTableReservationsService integration", () => {
     ]);
   });
 
-  it("does not return cancelled reservations", async () => {
+  it("returns cancelled reservations to their owner", async () => {
     await createAccount("member-uid", "member-1");
 
-    await createReservation("cancelled-reservation", "member-1", "cancelled");
+    await createReservation(
+      "cancelled-reservation",
+      "member-1",
+      "cancelled",
+      "table-cancelled",
+    );
 
     const result = await getMyTableReservationsService(firestore, {
       uid: "member-uid",
     });
 
-    expect(result).toEqual([]);
+    expect(result).toEqual([
+      {
+        reservationId: "cancelled-reservation",
+        weeklyTableId: "table-cancelled",
+        status: "cancelled",
+      },
+    ]);
   });
 
   it(

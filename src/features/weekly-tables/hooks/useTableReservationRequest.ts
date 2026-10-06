@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
-  getMyTableReservations,
   requestTableReservation,
-  type ActiveTableReservationStatus,
+  subscribeToMyTableReservations,
   type MyTableReservation,
+  type MyTableReservationStatus,
   type RequestTableReservationResult,
 } from '../services/tableReservationService';
 
@@ -20,11 +20,12 @@ interface TableReservationRequestState {
 interface UseTableReservationRequestResult extends TableReservationRequestState {
   requestReservation: (weeklyTableId: string) => Promise<RequestTableReservationResult | null>;
   clearFeedback: () => void;
-  getReservationStatus: (weeklyTableId: string) => ActiveTableReservationStatus | null;
+  getReservationStatus: (weeklyTableId: string) => MyTableReservationStatus | null;
 }
 
 export function useTableReservationRequest(
   userId: string | null,
+  memberId: string | null,
 ): UseTableReservationRequestResult {
   const [submittingTableId, setSubmittingTableId] = useState<string | null>(null);
   const [feedbackTableId, setFeedbackTableId] = useState<string | null>(null);
@@ -37,43 +38,44 @@ export function useTableReservationRequest(
   const submittingRef = useRef(false);
 
   useEffect(() => {
-    let active = true;
-
-    if (!userId) {
-      return () => {
-        active = false;
-      };
+    if (!userId || !memberId) {
+      return;
     }
 
-    getMyTableReservations()
-      .then((reservations) => {
-        if (!active) {
-          return;
-        }
+    const unsubscribe = subscribeToMyTableReservations(
+      memberId,
+      (reservations) => {
+        const indexedReservations = reservations.reduce<
+          Record<string, MyTableReservation>
+        >((current, reservation) => {
+          const existing = current[reservation.weeklyTableId];
 
-        const indexedReservations = Object.fromEntries(
-          reservations.map((reservation) => [reservation.weeklyTableId, reservation]),
-        );
+          if (
+            !existing ||
+            (existing.status === 'cancelled' && reservation.status !== 'cancelled')
+          ) {
+            current[reservation.weeklyTableId] = reservation;
+          }
+
+          return current;
+        }, {});
 
         setReservationsByTableId(indexedReservations);
-      })
-      .catch((loadError: unknown) => {
-        console.error('Error loading member table reservations:', loadError);
+        setError(null);
+        setLoadedForUserId(userId);
+      },
+      (subscriptionError) => {
+        console.error(
+          'Error subscribing to member table reservations:',
+          subscriptionError,
+        );
+        setError('No pudimos cargar el estado de tus reservas.');
+        setLoadedForUserId(userId);
+      },
+    );
 
-        if (active) {
-          setError('No pudimos cargar el estado de tus reservas.');
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoadedForUserId(userId);
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [userId]);
+    return unsubscribe;
+  }, [userId, memberId]);
 
   const loadingReservations = userId !== null && loadedForUserId !== userId;
 
@@ -83,7 +85,8 @@ export function useTableReservationRequest(
         !userId ||
         loadingReservations ||
         submittingRef.current ||
-        reservationsByTableId[weeklyTableId]
+        (reservationsByTableId[weeklyTableId] &&
+          reservationsByTableId[weeklyTableId].status !== 'cancelled')
       ) {
         return null;
       }
@@ -127,7 +130,7 @@ export function useTableReservationRequest(
   }, []);
 
   const getReservationStatus = useCallback(
-    (weeklyTableId: string): ActiveTableReservationStatus | null => {
+    (weeklyTableId: string): MyTableReservationStatus | null => {
       if (!userId || loadedForUserId !== userId) {
         return null;
       }

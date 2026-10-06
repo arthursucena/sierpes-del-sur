@@ -4,17 +4,27 @@ import {
   updateWeeklyTable,
   type WeeklyTableAdminUpdate,
 } from '../services/weeklyTableAdminService';
-import { getWeeklyTables } from '../services/weeklyTableService';
-import type { WeeklyTable } from '../types/weeklyTable';
+import {
+  createWeeklyTable,
+  getWeeklyTables,
+} from '../services/weeklyTableService';
+import type {
+  CreateWeeklyTableInput,
+  WeeklyTable,
+} from '../types/weeklyTable';
 
 interface WeeklyTableAdminState {
   weeklyTables: WeeklyTable[];
   loading: boolean;
+  creating: boolean;
   savingTableId: string | null;
   error: string | null;
 }
 
 export interface UseWeeklyTableAdminResult extends WeeklyTableAdminState {
+  createTable: (
+    input: CreateWeeklyTableInput,
+  ) => Promise<WeeklyTable | null>;
   saveWeeklyTable: (
     weeklyTableId: string,
     update: WeeklyTableAdminUpdate,
@@ -25,6 +35,7 @@ export interface UseWeeklyTableAdminResult extends WeeklyTableAdminState {
 export function useWeeklyTableAdmin(): UseWeeklyTableAdminResult {
   const [weeklyTables, setWeeklyTables] = useState<WeeklyTable[]>([]);
   const [loading, setLoading] = useState(true);
+  const [creating, setCreating] = useState(false);
   const [savingTableId, setSavingTableId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const savingRef = useRef(false);
@@ -67,6 +78,40 @@ export function useWeeklyTableAdmin(): UseWeeklyTableAdminResult {
       active = false;
     };
   }, []);
+
+  const createTable = useCallback(
+    async (input: CreateWeeklyTableInput): Promise<WeeklyTable | null> => {
+      if (savingRef.current) {
+        return null;
+      }
+
+      savingRef.current = true;
+      setCreating(true);
+      setError(null);
+
+      try {
+        const weeklyTableId = await createWeeklyTable(input);
+        const records = await loadWeeklyTables();
+        const createdTable = records.find(
+          (table) => table.id === weeklyTableId,
+        );
+
+        if (!createdTable) {
+          throw new Error('Created weekly table could not be reloaded');
+        }
+
+        return createdTable;
+      } catch (createError: unknown) {
+        console.error('Error creating weekly table:', createError);
+        setError('No pudimos crear la mesa semanal.');
+        return null;
+      } finally {
+        savingRef.current = false;
+        setCreating(false);
+      }
+    },
+    [loadWeeklyTables],
+  );
 
   const saveWeeklyTable = useCallback(
     async (weeklyTableId: string, update: WeeklyTableAdminUpdate): Promise<WeeklyTable | null> => {
@@ -138,8 +183,10 @@ export function useWeeklyTableAdmin(): UseWeeklyTableAdminResult {
   return {
     weeklyTables,
     loading,
+    creating,
     savingTableId,
     error,
+    createTable,
     saveWeeklyTable,
     adjustConfirmedCount,
   };

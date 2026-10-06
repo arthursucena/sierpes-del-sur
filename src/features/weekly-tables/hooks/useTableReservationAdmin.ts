@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   cancelTableReservation,
   confirmTableReservation,
-  getTableReservations,
+  subscribeToTableReservations,
   waitlistTableReservation,
   type AdminTableReservation,
 } from '../services/tableReservationAdminService';
@@ -31,7 +31,6 @@ interface UseTableReservationAdminResult extends TableReservationAdminState {
   confirmReservation: (reservationId: string) => Promise<ReservationMutationResult>;
   waitlistReservation: (reservationId: string) => Promise<boolean>;
   cancelReservation: (reservationId: string) => Promise<ReservationMutationResult>;
-  reload: () => Promise<void>;
 }
 
 export function useTableReservationAdmin(): UseTableReservationAdminResult {
@@ -41,45 +40,24 @@ export function useTableReservationAdmin(): UseTableReservationAdminResult {
   const [error, setError] = useState<string | null>(null);
   const actionInFlightRef = useRef(false);
 
-  const loadReservations = useCallback(async () => {
-    try {
-      const records = await getTableReservations();
-      setReservations(records);
-      setError(null);
-    } catch (loadError: unknown) {
-      console.error('Error loading table reservations:', loadError);
-      setError('No pudimos cargar las solicitudes de mesas.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    let active = true;
+    const unsubscribe = subscribeToTableReservations(
+      (records) => {
+        setReservations(records);
+        setError(null);
+        setLoading(false);
+      },
+      (subscriptionError) => {
+        console.error(
+          'Error subscribing to table reservations:',
+          subscriptionError,
+        );
+        setError('No pudimos cargar las solicitudes de mesas.');
+        setLoading(false);
+      },
+    );
 
-    getTableReservations()
-      .then((records) => {
-        if (active) {
-          setReservations(records);
-          setError(null);
-        }
-      })
-      .catch((loadError: unknown) => {
-        console.error('Error loading table reservations:', loadError);
-
-        if (active) {
-          setError('No pudimos cargar las solicitudes de mesas.');
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
-
-    return () => {
-      active = false;
-    };
+    return unsubscribe;
   }, []);
 
   const confirmReservation = useCallback(
@@ -97,7 +75,14 @@ export function useTableReservationAdmin(): UseTableReservationAdminResult {
 
       try {
         const result = await confirmTableReservation(reservationId);
-        await loadReservations();
+
+        setReservations((currentReservations) =>
+          currentReservations.map((reservation) =>
+            reservation.id === reservationId
+              ? { ...reservation, status: 'confirmed' }
+              : reservation,
+          ),
+        );
 
         return {
           succeeded: true,
@@ -112,7 +97,7 @@ export function useTableReservationAdmin(): UseTableReservationAdminResult {
         setActiveAction(null);
       }
     },
-    [loadReservations],
+    [],
   );
 
   const waitlistReservation = useCallback(
@@ -130,7 +115,15 @@ export function useTableReservationAdmin(): UseTableReservationAdminResult {
 
       try {
         await waitlistTableReservation(reservationId);
-        await loadReservations();
+
+        setReservations((currentReservations) =>
+          currentReservations.map((reservation) =>
+            reservation.id === reservationId
+              ? { ...reservation, status: 'waitlisted' }
+              : reservation,
+          ),
+        );
+
         return true;
       } catch (waitlistError: unknown) {
         console.error('Error waitlisting table reservation:', waitlistError);
@@ -141,7 +134,7 @@ export function useTableReservationAdmin(): UseTableReservationAdminResult {
         setActiveAction(null);
       }
     },
-    [loadReservations],
+    [],
   );
 
   const cancelReservation = useCallback(
@@ -159,7 +152,14 @@ export function useTableReservationAdmin(): UseTableReservationAdminResult {
 
       try {
         const result = await cancelTableReservation(reservationId);
-        await loadReservations();
+
+        setReservations((currentReservations) =>
+          currentReservations.map((reservation) =>
+            reservation.id === reservationId
+              ? { ...reservation, status: 'cancelled' }
+              : reservation,
+          ),
+        );
 
         return {
           succeeded: true,
@@ -174,7 +174,7 @@ export function useTableReservationAdmin(): UseTableReservationAdminResult {
         setActiveAction(null);
       }
     },
-    [loadReservations],
+    [],
   );
 
   return {
@@ -185,6 +185,5 @@ export function useTableReservationAdmin(): UseTableReservationAdminResult {
     confirmReservation,
     waitlistReservation,
     cancelReservation,
-    reload: loadReservations,
   };
 }

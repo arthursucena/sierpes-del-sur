@@ -9,7 +9,7 @@ import {
 import { collection, doc, getDoc, getDocs, query, setDoc, where } from 'firebase/firestore';
 import { afterAll, afterEach, beforeAll, describe, test } from 'vitest';
 
-const PROJECT_ID = 'sierpes-del-sur';
+const PROJECT_ID = 'sierpes-del-sur-rules-test';
 
 let testEnvironment: RulesTestEnvironment;
 
@@ -88,6 +88,16 @@ async function seedData() {
       },
       status: 'pending',
       createdAt: '2026-10-01T12:00:00.000Z',
+    });
+
+    await setDoc(doc(db, 'tableReservations', 'reservation-arthur'), {
+      weeklyTableId: 'open-table',
+      requester: {
+        type: 'member',
+        memberId: 'arthur-member',
+      },
+      status: 'confirmed',
+      createdAt: '2026-10-01T13:00:00.000Z',
     });
 
     await setDoc(doc(db, 'weeklyTables', 'open-table'), {
@@ -411,7 +421,35 @@ describe('Firestore security rules', () => {
     await assertSucceeds(getDocs(collection(db, 'tableReservations')));
   });
 
-  test('a regular member cannot list table reservations', async () => {
+  test('a member can query only their own table reservations', async () => {
+    await seedData();
+    const db = testEnvironment
+      .authenticatedContext('other-uid', { email_verified: true })
+      .firestore();
+
+    const ownReservations = query(
+      collection(db, 'tableReservations'),
+      where('requester.memberId', '==', 'other-member'),
+    );
+
+    await assertSucceeds(getDocs(ownReservations));
+  });
+
+  test('a member cannot query another member table reservations', async () => {
+    await seedData();
+    const db = testEnvironment
+      .authenticatedContext('other-uid', { email_verified: true })
+      .firestore();
+
+    const otherReservations = query(
+      collection(db, 'tableReservations'),
+      where('requester.memberId', '==', 'arthur-member'),
+    );
+
+    await assertFails(getDocs(otherReservations));
+  });
+
+  test('a member cannot list all table reservations', async () => {
     await seedData();
     const db = testEnvironment
       .authenticatedContext('other-uid', { email_verified: true })

@@ -1,6 +1,6 @@
 import {
+  onSnapshot,
   collection,
-  getDocs,
   Timestamp,
   type DocumentData,
   type DocumentSnapshot,
@@ -185,10 +185,27 @@ function parseCancelTableReservationResult(value: unknown): CancelTableReservati
   };
 }
 
-export async function getTableReservations(): Promise<AdminTableReservation[]> {
-  const snapshot = await getDocs(collection(firestore, 'tableReservations'));
-
-  return snapshot.docs.map(parseTableReservation);
+export function subscribeToTableReservations(
+  onReservations: (reservations: AdminTableReservation[]) => void,
+  onError: (error: Error) => void,
+): () => void {
+  return onSnapshot(
+    collection(firestore, 'tableReservations'),
+    (snapshot) => {
+      try {
+        onReservations(snapshot.docs.map(parseTableReservation));
+      } catch (snapshotError: unknown) {
+        onError(
+          snapshotError instanceof Error
+            ? snapshotError
+            : new Error('Unexpected table reservation snapshot error'),
+        );
+      }
+    },
+    (snapshotError) => {
+      onError(snapshotError);
+    },
+  );
 }
 
 export async function confirmTableReservation(

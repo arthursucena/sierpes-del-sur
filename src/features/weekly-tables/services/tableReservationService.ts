@@ -1,8 +1,24 @@
+import {
+  collection,
+  onSnapshot,
+  query,
+  where,
+  type DocumentData,
+  type QueryDocumentSnapshot,
+} from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 
+import { firestore } from '../../../services/firebase/firestore';
 import { firebaseFunctions } from '../../../services/firebase/functions';
 
-export type ActiveTableReservationStatus = 'pending' | 'confirmed' | 'waitlisted';
+export type ActiveTableReservationStatus =
+  | 'pending'
+  | 'confirmed'
+  | 'waitlisted';
+
+export type MyTableReservationStatus =
+  | ActiveTableReservationStatus
+  | 'cancelled';
 
 export interface RequestTableReservationResult {
   reservationId: string;
@@ -13,7 +29,7 @@ export interface RequestTableReservationResult {
 export interface MyTableReservation {
   reservationId: string;
   weeklyTableId: string;
-  status: ActiveTableReservationStatus;
+  status: MyTableReservationStatus;
 }
 
 interface RequestTableReservationData {
@@ -32,6 +48,12 @@ const getMyTableReservationsCallable = httpsCallable<void, unknown>(
 
 function isActiveReservationStatus(value: unknown): value is ActiveTableReservationStatus {
   return value === 'pending' || value === 'confirmed' || value === 'waitlisted';
+}
+
+function isMyTableReservationStatus(
+  value: unknown,
+): value is MyTableReservationStatus {
+  return isActiveReservationStatus(value) || value === 'cancelled';
 }
 
 function parseRequestTableReservationResult(value: unknown): RequestTableReservationResult {
@@ -74,7 +96,7 @@ function parseMyTableReservations(value: unknown): MyTableReservation[] {
       !candidate.reservationId.trim() ||
       typeof candidate.weeklyTableId !== 'string' ||
       !candidate.weeklyTableId.trim() ||
-      !isActiveReservationStatus(candidate.status)
+      !isMyTableReservationStatus(candidate.status)
     ) {
       throw new Error('Unexpected table reservations response');
     }
@@ -91,6 +113,66 @@ export async function getMyTableReservations(): Promise<MyTableReservation[]> {
   const result = await getMyTableReservationsCallable();
 
   return parseMyTableReservations(result.data);
+}
+
+function parseMyTableReservationSnapshot(
+  snapshot: QueryDocumentSnapshot<DocumentData>,
+): MyTableReservation {
+  const data = snapshot.data();
+
+  if (
+    typeof data.weeklyTableId !== 'string' ||
+    !data.weeklyTableId.trim() ||
+    !data.requester ||
+    typeof data.requester !== 'object' ||
+    data.requester.type !== 'member' ||
+    typeof data.requester.memberId !== 'string' ||
+    !data.requester.memberId.trim() ||
+    !isMyTableReservationStatus(data.status)
+  ) {
+    throw new Error('Unexpected table reservation snapshot');
+  }
+
+  return {
+    reservationId: snapshot.id,
+    weeklyTableId: data.weeklyTableId.trim(),
+    status: data.status,
+  };
+}
+
+export function subscribeToMyTableReservations(
+  memberId: string,
+  onReservations: (reservations: MyTableReservation[]) => void,
+  onError: (error: Error) => void,
+): () => void {
+  const normalizedMemberId = memberId.trim();
+
+  if (!normalizedMemberId) {
+    throw new Error('Member ID is required');
+  }
+
+  const reservationsQuery = query(
+    collection(firestore, 'tableReservations'),
+    where('requester.memberId', '==', normalizedMemberId),
+  );
+
+  return onSnapshot(
+    reservationsQuery,
+    (snapshot) => {
+      try {
+        onReservations(snapshot.docs.map(parseMyTableReservationSnapshot));
+      } catch (snapshotError: unknown) {
+        onError(
+          snapshotError instanceof Error
+            ? snapshotError
+            : new Error('Unexpected member reservation snapshot error'),
+        );
+      }
+    },
+    (snapshotError) => {
+      onError(snapshotError);
+    },
+  );
 }
 
 export async function requestTableReservation(

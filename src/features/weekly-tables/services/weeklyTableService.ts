@@ -2,6 +2,7 @@ import {
   addDoc,
   collection,
   getDocs,
+  onSnapshot,
   query,
   where,
   type DocumentData,
@@ -111,12 +112,25 @@ function parseWeeklyTable(snapshot: DocumentSnapshot<DocumentData>): WeeklyTable
   };
 }
 
-export async function getPublicWeeklyTables(): Promise<WeeklyTable[]> {
+export function subscribeToPublicWeeklyTables(
+  onWeeklyTables: (weeklyTables: WeeklyTable[]) => void,
+  onError: (error: Error) => void,
+): () => void {
   const reference = query(collection(firestore, 'weeklyTables'), where('status', '==', 'open'));
 
-  const snapshot = await getDocs(reference);
-
-  return snapshot.docs.map(parseWeeklyTable);
+  return onSnapshot(
+    reference,
+    (snapshot) => {
+      try {
+        onWeeklyTables(snapshot.docs.map(parseWeeklyTable));
+      } catch (error: unknown) {
+        onError(error instanceof Error ? error : new Error('Invalid weekly table data'));
+      }
+    },
+    (error) => {
+      onError(error);
+    },
+  );
 }
 
 export async function getWeeklyTables(): Promise<WeeklyTable[]> {

@@ -121,7 +121,12 @@ service cloud.firestore {
     }
 
     match /tableReservations/{reservationId} {
-      allow read: if isAdmin();
+      allow read: if isAdmin()
+        || (
+          resource.data.requester.memberId is string
+          && isOwnMember(resource.data.requester.memberId)
+        );
+
       allow write: if false;
     }
 
