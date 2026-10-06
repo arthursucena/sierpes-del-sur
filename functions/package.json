@@ -13,7 +13,7 @@
     "typecheck:test": "tsc --project tsconfig.test.json --noEmit",
     "test:unit": "vitest run test/auth/linkMemberAccount.test.ts",
     "test:integration": "vitest run test/auth/linkMemberAccountService.test.ts",
-    "seed:weekly-tables": "FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 GCLOUD_PROJECT=sierpes-del-sur node scripts/seedWeeklyTables.mjs"
+    "bootstrap:development": "FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 GCLOUD_PROJECT=sierpes-del-sur node scripts/bootstrapDevelopment.mjs"
   },
   "engines": {
     "node": "22"

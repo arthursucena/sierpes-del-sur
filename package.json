@@ -11,7 +11,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test:rules": "firebase emulators:exec --only firestore \"vitest run tests/firestore/firestore.rules.test.ts\"",
-    "test:functions:integration": "firebase emulators:exec --only firestore \"npm --prefix functions run test:integration\""
+    "test:functions:integration": "firebase emulators:exec --only firestore \"npm --prefix functions run test:integration\"",
+    "emulators": "node scripts/startEmulators.mjs"
   },
   "dependencies": {
     "firebase": "^12.19.0",
