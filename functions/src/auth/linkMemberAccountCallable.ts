@@ -5,15 +5,15 @@ import {
   onCall,
 } from "firebase-functions/v2/https";
 
-import {LinkMemberAccountDecision} from "./linkMemberAccount";
 import {
   LinkMemberAccountRequest,
+  LinkMemberAccountResult,
   linkMemberAccountService,
 } from "./linkMemberAccountService";
 
 type LinkService = (
   request: LinkMemberAccountRequest,
-) => Promise<LinkMemberAccountDecision>;
+) => Promise<LinkMemberAccountResult>;
 
 /**
  * Handles the trusted account-linking boundary.
@@ -23,12 +23,12 @@ type LinkService = (
  *
  * @param {CallableRequest<unknown>} request Callable Firebase request.
  * @param {LinkService} linkService Trusted member-linking service.
- * @return {Promise<LinkMemberAccountDecision>} Linking result.
+ * @return {Promise<LinkMemberAccountResult>} Linking result.
  */
 export async function handleLinkMemberAccount(
   request: CallableRequest<unknown>,
   linkService: LinkService,
-): Promise<LinkMemberAccountDecision> {
+): Promise<LinkMemberAccountResult> {
   if (!request.auth) {
     throw new HttpsError(
       "unauthenticated",

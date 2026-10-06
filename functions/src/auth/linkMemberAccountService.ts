@@ -15,6 +15,10 @@ export interface LinkMemberAccountRequest {
   emailVerified: boolean;
 }
 
+export type LinkMemberAccountResult =
+  | LinkMemberAccountDecision
+  | {status: "visitor-created"};
+
 /**
  * Links a verified Firebase account to its matching club member.
  *
@@ -23,12 +27,12 @@ export interface LinkMemberAccountRequest {
  *
  * @param {Firestore} firestore Trusted Admin Firestore instance.
  * @param {LinkMemberAccountRequest} request Authenticated account identity.
- * @return {Promise<LinkMemberAccountDecision>} Linking result.
+ * @return {Promise<LinkMemberAccountResult>} Linking result.
  */
 export async function linkMemberAccountService(
   firestore: Firestore,
   request: LinkMemberAccountRequest,
-): Promise<LinkMemberAccountDecision> {
+): Promise<LinkMemberAccountResult> {
   const normalizedEmail = normalizeEmail(request.email);
 
   const memberSnapshot = await firestore
