@@ -127,6 +127,7 @@ describe("getMemberLegajoService", () => {
       joinedAt: "2026-01-15",
       eventParticipations: [],
       weeklyTableReservations: [],
+      weeklyTableAttendances: [],
     });
 
     expect(result).not.toHaveProperty("activityHistory");
@@ -217,6 +218,112 @@ describe("getMemberLegajoService", () => {
         subjectSnapshot: tableSnapshot,
       },
     ]);
+  });
+
+  it("projects a weekly table attendance from immutable facts", async () => {
+    const attendanceSnapshot = {
+      localDate: "2026-10-09",
+      title: "La última puerta",
+      system: "Dungeons & Dragons",
+      gameMasterName: "DM histórico",
+      startsAt: "21:00",
+      timeZone: "America/Argentina/Cordoba",
+      locationName: "Sierpes del Sur",
+    };
+
+    await createActivity(
+      "attendance-recorded",
+      {
+        kind: "weekly-table-attendance",
+        action: "recorded",
+        memberId: "member-1",
+        weeklyTableId: "demo-dnd",
+        sessionId: "demo-dnd__2026-10-09",
+        aggregateRevision: 1,
+        source: "manual",
+        actorUid: "admin-1",
+        subjectSnapshot: attendanceSnapshot,
+      },
+      100,
+    );
+
+    const result = await getMemberLegajoService(db, {
+      adminUid: "admin-1",
+      memberId: "member-1",
+    });
+
+    expect(result.weeklyTableAttendances).toEqual([
+      {
+        weeklyTableId: "demo-dnd",
+        sessionId: "demo-dnd__2026-10-09",
+        source: "manual",
+        subjectSnapshot: attendanceSnapshot,
+      },
+    ]);
+  });
+
+  it("rejects malformed weekly table attendance facts", async () => {
+    await createActivity(
+      "invalid-attendance",
+      {
+        kind: "weekly-table-attendance",
+        action: "recorded",
+        memberId: "member-1",
+        weeklyTableId: "demo-dnd",
+        sessionId: "demo-dnd__2026-10-09",
+        aggregateRevision: 1,
+        source: "manual",
+        actorUid: "admin-1",
+        subjectSnapshot: {
+          localDate: "2026-02-30",
+          title: "La última puerta",
+          system: "Dungeons & Dragons",
+          gameMasterName: "DM histórico",
+          startsAt: "21:00",
+          timeZone: "America/Argentina/Cordoba",
+        },
+      },
+      100,
+    );
+
+    await expect(
+      getMemberLegajoService(db, {
+        adminUid: "admin-1",
+        memberId: "member-1",
+      }),
+    ).rejects.toThrow("INVALID_MEMBER_ACTIVITY_DATA");
+  });
+
+  it("maps impossible attendance causality to invalid activity data", async () => {
+    await createActivity(
+      "attendance-removed",
+      {
+        kind: "weekly-table-attendance",
+        action: "removed",
+        memberId: "member-1",
+        weeklyTableId: "demo-dnd",
+        sessionId: "demo-dnd__2026-10-09",
+        aggregateRevision: 1,
+        source: "manual",
+        actorUid: "admin-1",
+        subjectSnapshot: {
+          localDate: "2026-10-09",
+          title: "La última puerta",
+          system: "Dungeons & Dragons",
+          gameMasterName: "DM histórico",
+          startsAt: "21:00",
+          timeZone: "America/Argentina/Cordoba",
+        },
+      },
+      100,
+    );
+
+    await expect(
+      getMemberLegajoService(db, {
+        adminUid: "admin-1",
+        memberId: "member-1",
+      }),
+    ).rejects.toThrow("INVALID_MEMBER_ACTIVITY_DATA");
   });
 
   it("projects a cancelled reservation as no active reservation", async () => {

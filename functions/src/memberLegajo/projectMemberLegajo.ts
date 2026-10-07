@@ -18,6 +18,20 @@ export type ProjectableEventParticipationAction =
   | "roles-updated"
   | "removed";
 
+export type ProjectableWeeklyTableAttendanceAction =
+  | "recorded"
+  | "removed";
+
+export interface ProjectableWeeklyTableAttendanceSubjectSnapshot {
+  localDate: string;
+  title: string;
+  system: string;
+  gameMasterName: string;
+  startsAt: string;
+  timeZone: string;
+  locationName?: string;
+}
+
 export interface ProjectableWeeklyTableSubjectSnapshot {
   title: string;
   system: string;
@@ -47,6 +61,19 @@ export interface ProjectableWeeklyTableActivity {
   subjectSnapshot: ProjectableWeeklyTableSubjectSnapshot;
 }
 
+export interface ProjectableWeeklyTableAttendanceActivity {
+  activityEventId: string;
+  kind: "weekly-table-attendance";
+  action: ProjectableWeeklyTableAttendanceAction;
+  occurredAt: string;
+  actorUid: string;
+  weeklyTableId: string;
+  sessionId: string;
+  aggregateRevision: number;
+  source: "manual" | "rfid";
+  subjectSnapshot: ProjectableWeeklyTableAttendanceSubjectSnapshot;
+}
+
 export interface ProjectableEventParticipationActivity {
   activityEventId: string;
   kind: "event-participation";
@@ -62,6 +89,7 @@ export interface ProjectableEventParticipationActivity {
 
 export type ProjectableMemberActivity =
   | ProjectableWeeklyTableActivity
+  | ProjectableWeeklyTableAttendanceActivity
   | ProjectableEventParticipationActivity;
 
 export interface ProjectedEventParticipation {
@@ -78,9 +106,17 @@ export interface ProjectedWeeklyTableReservation {
   subjectSnapshot: ProjectableWeeklyTableSubjectSnapshot;
 }
 
+export interface ProjectedWeeklyTableAttendance {
+  weeklyTableId: string;
+  sessionId: string;
+  source: "manual" | "rfid";
+  subjectSnapshot: ProjectableWeeklyTableAttendanceSubjectSnapshot;
+}
+
 export interface MemberLegajoProjection {
   eventParticipations: ProjectedEventParticipation[];
   weeklyTableReservations: ProjectedWeeklyTableReservation[];
+  weeklyTableAttendances: ProjectedWeeklyTableAttendance[];
 }
 
 function orderAggregateActivities<
@@ -189,6 +225,30 @@ function projectWeeklyTableParticipation(
   };
 }
 
+function projectWeeklyTableAttendance(
+  current: ProjectedWeeklyTableAttendance | undefined,
+  activity: ProjectableWeeklyTableAttendanceActivity,
+): ProjectedWeeklyTableAttendance | undefined {
+  if (activity.action === "recorded") {
+    if (current) {
+      throw new Error("INVALID_WEEKLY_TABLE_ATTENDANCE_TRANSITION");
+    }
+
+    return {
+      weeklyTableId: activity.weeklyTableId,
+      sessionId: activity.sessionId,
+      source: activity.source,
+      subjectSnapshot: activity.subjectSnapshot,
+    };
+  }
+
+  if (!current) {
+    throw new Error("INVALID_WEEKLY_TABLE_ATTENDANCE_TRANSITION");
+  }
+
+  return undefined;
+}
+
 export function projectMemberLegajo(
   activities: ProjectableMemberActivity[],
 ): MemberLegajoProjection {
@@ -202,6 +262,11 @@ export function projectMemberLegajo(
     ProjectableWeeklyTableActivity[]
   >();
 
+  const weeklyTableAttendanceActivities = new Map<
+    string,
+    ProjectableWeeklyTableAttendanceActivity[]
+  >();
+
   for (const activity of activities) {
     if (activity.kind === "event-participation") {
       const aggregate = eventActivities.get(
@@ -210,6 +275,19 @@ export function projectMemberLegajo(
 
       aggregate.push(activity);
       eventActivities.set(activity.participationId, aggregate);
+      continue;
+    }
+
+    if (activity.kind === "weekly-table-attendance") {
+      const aggregate = weeklyTableAttendanceActivities.get(
+        activity.sessionId,
+      ) ?? [];
+
+      aggregate.push(activity);
+      weeklyTableAttendanceActivities.set(
+        activity.sessionId,
+        aggregate,
+      );
       continue;
     }
 
@@ -250,6 +328,21 @@ export function projectMemberLegajo(
     }
   }
 
+  const weeklyTableAttendances:
+    ProjectedWeeklyTableAttendance[] = [];
+
+  for (const aggregate of weeklyTableAttendanceActivities.values()) {
+    let current: ProjectedWeeklyTableAttendance | undefined;
+
+    for (const activity of orderAggregateActivities(aggregate)) {
+      current = projectWeeklyTableAttendance(current, activity);
+    }
+
+    if (current) {
+      weeklyTableAttendances.push(current);
+    }
+  }
+
   eventParticipations.sort((left, right) =>
     left.participationId.localeCompare(right.participationId),
   );
@@ -258,8 +351,13 @@ export function projectMemberLegajo(
     left.reservationId.localeCompare(right.reservationId),
   );
 
+  weeklyTableAttendances.sort((left, right) =>
+    left.sessionId.localeCompare(right.sessionId),
+  );
+
   return {
     eventParticipations,
     weeklyTableReservations,
+    weeklyTableAttendances,
   };
 }

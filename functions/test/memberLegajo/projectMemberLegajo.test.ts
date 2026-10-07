@@ -61,6 +61,7 @@ describe("projectMemberLegajo", () => {
         },
       ],
       weeklyTableReservations: [],
+      weeklyTableAttendances: [],
     });
   });
 
@@ -95,6 +96,7 @@ describe("projectMemberLegajo", () => {
     expect(projectMemberLegajo(activities)).toEqual({
       eventParticipations: [],
       weeklyTableReservations: [],
+      weeklyTableAttendances: [],
     });
   });
 
@@ -195,6 +197,7 @@ describe("projectMemberLegajo", () => {
           subjectSnapshot: tableSnapshot,
         },
       ],
+      weeklyTableAttendances: [],
     });
   });
 
@@ -238,6 +241,7 @@ describe("projectMemberLegajo", () => {
     expect(projectMemberLegajo(activities)).toEqual({
       eventParticipations: [],
       weeklyTableReservations: [],
+      weeklyTableAttendances: [],
     });
   });
 
@@ -384,6 +388,7 @@ describe("projectMemberLegajo causal ordering", () => {
           subjectSnapshot: tableSnapshot,
         },
       ],
+      weeklyTableAttendances: [],
     });
   });
 
@@ -715,4 +720,148 @@ describe("projectMemberLegajo invariants", () => {  it("rejects roles-updated wi
     expect(forward).toEqual(reversed);
   });
 
+});
+
+describe("projectMemberLegajo weekly table attendance", () => {
+  const attendanceSnapshot = {
+    localDate: "2026-10-09",
+    title: "La última puerta",
+    system: "Dungeons & Dragons",
+    gameMasterName: "DM original",
+    startsAt: "21:00",
+    timeZone: "America/Argentina/Cordoba",
+    locationName: "Sierpes del Sur",
+  };
+
+  function attendanceActivity(
+    overrides: Partial<ProjectableMemberActivity> = {},
+  ): ProjectableMemberActivity {
+    return {
+      activityEventId: "attendance-recorded",
+      kind: "weekly-table-attendance",
+      action: "recorded",
+      occurredAt: "2026-10-09T23:00:00.000Z",
+      actorUid: "admin-1",
+      weeklyTableId: "demo-dnd",
+      sessionId: "demo-dnd__2026-10-09",
+      aggregateRevision: 1,
+      source: "manual",
+      subjectSnapshot: attendanceSnapshot,
+      ...overrides,
+    } as ProjectableMemberActivity;
+  }
+
+  it("proyecta una presencia real separada de la reserva", () => {
+    const projection = projectMemberLegajo([
+      attendanceActivity(),
+    ]);
+
+    expect(projection.weeklyTableAttendances).toEqual([
+      {
+        weeklyTableId: "demo-dnd",
+        sessionId: "demo-dnd__2026-10-09",
+        source: "manual",
+        subjectSnapshot: attendanceSnapshot,
+      },
+    ]);
+
+    expect(projection.weeklyTableReservations).toEqual([]);
+    expect(projection.eventParticipations).toEqual([]);
+  });
+
+  it("deja de proyectar una presencia removida", () => {
+    const projection = projectMemberLegajo([
+      attendanceActivity(),
+      attendanceActivity({
+        activityEventId: "attendance-removed",
+        action: "removed",
+        aggregateRevision: 2,
+      }),
+    ]);
+
+    expect(projection.weeklyTableAttendances).toEqual([]);
+  });
+
+  it("permite un nuevo ciclo después de remover la presencia", () => {
+    const projection = projectMemberLegajo([
+      attendanceActivity(),
+      attendanceActivity({
+        activityEventId: "attendance-removed",
+        action: "removed",
+        aggregateRevision: 2,
+      }),
+      attendanceActivity({
+        activityEventId: "attendance-recorded-again",
+        action: "recorded",
+        aggregateRevision: 3,
+        source: "rfid",
+      }),
+    ]);
+
+    expect(projection.weeklyTableAttendances).toEqual([
+      {
+        weeklyTableId: "demo-dnd",
+        sessionId: "demo-dnd__2026-10-09",
+        source: "rfid",
+        subjectSnapshot: attendanceSnapshot,
+      },
+    ]);
+  });
+
+  it("rechaza remover una presencia inexistente", () => {
+    expect(() =>
+      projectMemberLegajo([
+        attendanceActivity({
+          action: "removed",
+        }),
+      ]),
+    ).toThrow("INVALID_WEEKLY_TABLE_ATTENDANCE_TRANSITION");
+  });
+
+  it("rechaza registrar dos veces una presencia activa", () => {
+    expect(() =>
+      projectMemberLegajo([
+        attendanceActivity(),
+        attendanceActivity({
+          activityEventId: "attendance-recorded-again",
+          aggregateRevision: 2,
+        }),
+      ]),
+    ).toThrow("INVALID_WEEKLY_TABLE_ATTENDANCE_TRANSITION");
+  });
+
+  it("rechaza huecos en la revisión causal de presencia", () => {
+    expect(() =>
+      projectMemberLegajo([
+        attendanceActivity(),
+        attendanceActivity({
+          activityEventId: "attendance-removed",
+          action: "removed",
+          aggregateRevision: 3,
+        }),
+      ]),
+    ).toThrow("INVALID_AGGREGATE_REVISION_SEQUENCE");
+  });
+
+  it("mantiene independientes presencia y reserva", () => {
+    const reservation: ProjectableMemberActivity = {
+      activityEventId: "reservation-requested",
+      kind: "weekly-table-reservation",
+      action: "requested",
+      occurredAt: "2026-10-01T10:00:00.000Z",
+      actorUid: "member-user",
+      weeklyTableId: "demo-dnd",
+      reservationId: "reservation-1",
+      aggregateRevision: 1,
+      subjectSnapshot: tableSnapshot,
+    };
+
+    const projection = projectMemberLegajo([
+      reservation,
+      attendanceActivity(),
+    ]);
+
+    expect(projection.weeklyTableReservations).toHaveLength(1);
+    expect(projection.weeklyTableAttendances).toHaveLength(1);
+  });
 });

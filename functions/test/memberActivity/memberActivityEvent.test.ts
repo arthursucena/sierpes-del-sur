@@ -3,6 +3,7 @@ import {describe, expect, it} from "vitest";
 import {
   buildEventParticipationActivityEvent,
   buildWeeklyTableActivityEvent,
+  buildWeeklyTableAttendanceActivityEvent,
 } from "../../src/memberActivity/memberActivityEvent";
 
 describe("memberActivityEvent", () => {
@@ -219,6 +220,127 @@ describe("memberActivityEvent", () => {
         },
       }),
     ).toThrow("INVALID_EVENT_SNAPSHOT");
+  });
+  it("builds a normalized weekly table attendance activity event", () => {
+    expect(
+      buildWeeklyTableAttendanceActivityEvent({
+        kind: "weekly-table-attendance",
+        action: "recorded",
+        memberId: " member-1 ",
+        weeklyTableId: " table-1 ",
+        sessionId: " table-1__2026-10-09 ",
+        aggregateRevision: 1,
+        source: "manual",
+        actorUid: " admin-1 ",
+        subjectSnapshot: {
+          localDate: "2026-10-09",
+          title: " La última puerta ",
+          system: " Dungeons & Dragons ",
+          gameMasterName: " DM de prueba ",
+          startsAt: "21:00",
+          timeZone: " America/Argentina/Cordoba ",
+          locationName: " Sierpes del Sur ",
+        },
+      }),
+    ).toEqual({
+      kind: "weekly-table-attendance",
+      action: "recorded",
+      memberId: "member-1",
+      weeklyTableId: "table-1",
+      sessionId: "table-1__2026-10-09",
+      aggregateRevision: 1,
+      source: "manual",
+      actorUid: "admin-1",
+      subjectSnapshot: {
+        localDate: "2026-10-09",
+        title: "La última puerta",
+        system: "Dungeons & Dragons",
+        gameMasterName: "DM de prueba",
+        startsAt: "21:00",
+        timeZone: "America/Argentina/Cordoba",
+        locationName: "Sierpes del Sur",
+      },
+    });
+  });
+
+  it("builds a removed RFID attendance and omits an empty location", () => {
+    const event = buildWeeklyTableAttendanceActivityEvent({
+      kind: "weekly-table-attendance",
+      action: "removed",
+      memberId: "member-1",
+      weeklyTableId: "table-1",
+      sessionId: "table-1__2026-10-09",
+      aggregateRevision: 2,
+      source: "rfid",
+      actorUid: "admin-1",
+      subjectSnapshot: {
+        localDate: "2026-10-09",
+        title: "Mesa histórica",
+        system: "Sistema",
+        gameMasterName: "GM",
+        startsAt: "21:00",
+        timeZone: "America/Argentina/Cordoba",
+        locationName: "   ",
+      },
+    });
+
+    expect(event.action).toBe("removed");
+    expect(event.source).toBe("rfid");
+    expect(event.aggregateRevision).toBe(2);
+    expect(event.subjectSnapshot).toEqual({
+      localDate: "2026-10-09",
+      title: "Mesa histórica",
+      system: "Sistema",
+      gameMasterName: "GM",
+      startsAt: "21:00",
+      timeZone: "America/Argentina/Cordoba",
+    });
+  });
+
+  it("rejects an invalid weekly table attendance source", () => {
+    expect(() =>
+      buildWeeklyTableAttendanceActivityEvent({
+        kind: "weekly-table-attendance",
+        action: "recorded",
+        memberId: "member-1",
+        weeklyTableId: "table-1",
+        sessionId: "table-1__2026-10-09",
+        aggregateRevision: 1,
+        source: "camera" as "manual",
+        actorUid: "admin-1",
+        subjectSnapshot: {
+          localDate: "2026-10-09",
+          title: "Mesa histórica",
+          system: "Sistema",
+          gameMasterName: "GM",
+          startsAt: "21:00",
+          timeZone: "America/Argentina/Cordoba",
+        },
+      }),
+    ).toThrow("INVALID_WEEKLY_TABLE_ATTENDANCE_SOURCE");
+  });
+
+  it("rejects an invalid weekly table attendance snapshot", () => {
+    expect(() =>
+      buildWeeklyTableAttendanceActivityEvent({
+        kind: "weekly-table-attendance",
+        action: "recorded",
+        memberId: "member-1",
+        weeklyTableId: "table-1",
+        sessionId: "table-1__2026-10-09",
+        aggregateRevision: 1,
+        source: "manual",
+        actorUid: "admin-1",
+        subjectSnapshot: {
+          localDate: "2026-10-09",
+          title: " ",
+          system: "Sistema",
+          gameMasterName: "GM",
+          startsAt: "21:00",
+          timeZone: "America/Argentina/Cordoba",
+        },
+      }),
+    ).toThrow("INVALID_WEEKLY_TABLE_ATTENDANCE_SNAPSHOT");
   });
 });
 

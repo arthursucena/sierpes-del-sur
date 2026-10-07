@@ -2,6 +2,12 @@ import type {
   MemberParticipationRole,
 } from "../memberParticipations/recordMemberParticipation";
 import {
+  buildWeeklyTableAttendanceSessionSnapshot,
+  isWeeklyTableAttendanceSource,
+  type WeeklyTableAttendanceSessionSnapshot,
+  type WeeklyTableAttendanceSource,
+} from "../weeklyTableAttendances/weeklyTableAttendance";
+import {
   requireAggregateRevision,
 } from "./aggregateRevision";
 
@@ -15,6 +21,13 @@ export type EventParticipationActivityAction =
   | "recorded"
   | "roles-updated"
   | "removed";
+
+export type WeeklyTableAttendanceActivityAction =
+  | "recorded"
+  | "removed";
+
+export type WeeklyTableAttendanceSubjectSnapshot =
+  WeeklyTableAttendanceSessionSnapshot;
 
 export interface WeeklyTableSubjectSnapshot {
   title: string;
@@ -44,6 +57,18 @@ export interface WeeklyTableActivityEvent {
   subjectSnapshot: WeeklyTableSubjectSnapshot;
 }
 
+export interface WeeklyTableAttendanceActivityEvent {
+  kind: "weekly-table-attendance";
+  action: WeeklyTableAttendanceActivityAction;
+  memberId: string;
+  weeklyTableId: string;
+  sessionId: string;
+  aggregateRevision: number;
+  source: WeeklyTableAttendanceSource;
+  actorUid: string;
+  subjectSnapshot: WeeklyTableAttendanceSubjectSnapshot;
+}
+
 export interface EventParticipationActivityEvent {
   kind: "event-participation";
   action: EventParticipationActivityAction;
@@ -58,6 +83,7 @@ export interface EventParticipationActivityEvent {
 
 export type MemberActivityEvent =
   | WeeklyTableActivityEvent
+  | WeeklyTableAttendanceActivityEvent
   | EventParticipationActivityEvent;
 
 function requireIdentifier(value: string, field: string): string {
@@ -217,6 +243,36 @@ export function buildEventParticipationActivityEvent(
     roles: [...new Set(input.roles)],
     actorUid: requireIdentifier(input.actorUid, "ACTOR_UID"),
     subjectSnapshot: buildEventSubjectSnapshot(
+      input.subjectSnapshot,
+    ),
+  };
+}
+
+export function buildWeeklyTableAttendanceActivityEvent(
+  input: WeeklyTableAttendanceActivityEvent,
+): WeeklyTableAttendanceActivityEvent {
+  if (!isWeeklyTableAttendanceSource(input.source)) {
+    throw new Error("INVALID_WEEKLY_TABLE_ATTENDANCE_SOURCE");
+  }
+
+  return {
+    kind: "weekly-table-attendance",
+    action: input.action,
+    memberId: requireIdentifier(input.memberId, "MEMBER_ID"),
+    weeklyTableId: requireIdentifier(
+      input.weeklyTableId,
+      "WEEKLY_TABLE_ID",
+    ),
+    sessionId: requireIdentifier(
+      input.sessionId,
+      "WEEKLY_TABLE_SESSION_ID",
+    ),
+    aggregateRevision: requireAggregateRevision(
+      input.aggregateRevision,
+    ),
+    source: input.source,
+    actorUid: requireIdentifier(input.actorUid, "ACTOR_UID"),
+    subjectSnapshot: buildWeeklyTableAttendanceSessionSnapshot(
       input.subjectSnapshot,
     ),
   };

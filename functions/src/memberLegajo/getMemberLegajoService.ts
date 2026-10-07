@@ -8,6 +8,10 @@ import {
   type MemberParticipationRole,
 } from "../memberParticipations/recordMemberParticipation";
 import {
+  buildWeeklyTableAttendanceSessionSnapshot,
+  isWeeklyTableAttendanceSource,
+} from "../weeklyTableAttendances/weeklyTableAttendance";
+import {
   projectMemberLegajo,
   type ProjectedEventParticipation,
   type ProjectedWeeklyTableReservation,
@@ -22,6 +26,10 @@ export type MemberLegajoWeeklyTableAction =
 export type MemberLegajoEventParticipationAction =
   | "recorded"
   | "roles-updated"
+  | "removed";
+
+export type MemberLegajoWeeklyTableAttendanceAction =
+  | "recorded"
   | "removed";
 
 export interface MemberLegajoWeeklyTableSubjectSnapshot {
@@ -53,6 +61,27 @@ export interface MemberLegajoWeeklyTableActivity {
   subjectSnapshot: MemberLegajoWeeklyTableSubjectSnapshot;
 }
 
+export interface MemberLegajoWeeklyTableAttendanceActivity {
+  activityEventId: string;
+  kind: "weekly-table-attendance";
+  action: MemberLegajoWeeklyTableAttendanceAction;
+  occurredAt: string;
+  actorUid: string;
+  weeklyTableId: string;
+  sessionId: string;
+  aggregateRevision: number;
+  source: "manual" | "rfid";
+  subjectSnapshot: {
+    localDate: string;
+    title: string;
+    system: string;
+    gameMasterName: string;
+    startsAt: string;
+    timeZone: string;
+    locationName?: string;
+  };
+}
+
 export interface MemberLegajoEventParticipationActivity {
   activityEventId: string;
   kind: "event-participation";
@@ -68,6 +97,7 @@ export interface MemberLegajoEventParticipationActivity {
 
 export type MemberLegajoActivity =
   | MemberLegajoWeeklyTableActivity
+  | MemberLegajoWeeklyTableAttendanceActivity
   | MemberLegajoEventParticipationActivity;
 
 export interface MemberLegajo {
@@ -78,6 +108,9 @@ export interface MemberLegajo {
   joinedAt: string;
   eventParticipations: ProjectedEventParticipation[];
   weeklyTableReservations: ProjectedWeeklyTableReservation[];
+  weeklyTableAttendances: ReturnType<
+    typeof projectMemberLegajo
+  >["weeklyTableAttendances"];
 }
 
 export interface GetMemberLegajoServiceInput {
@@ -153,6 +186,12 @@ function isWeeklyTableAction(
     value === "confirmed" ||
     value === "cancelled"
   );
+}
+
+function isWeeklyTableAttendanceAction(
+  value: unknown,
+): value is MemberLegajoWeeklyTableAttendanceAction {
+  return value === "recorded" || value === "removed";
 }
 
 function isEventParticipationAction(
@@ -242,6 +281,88 @@ function buildWeeklyTableActivity(
   };
 }
 
+function buildWeeklyTableAttendanceActivity(
+  activityEventId: string,
+  data: Record<string, unknown>,
+): MemberLegajoWeeklyTableAttendanceActivity {
+  if (!isWeeklyTableAttendanceAction(data.action)) {
+    throw new Error("INVALID_MEMBER_ACTIVITY_DATA");
+  }
+
+  if (!isWeeklyTableAttendanceSource(data.source)) {
+    throw new Error("INVALID_MEMBER_ACTIVITY_DATA");
+  }
+
+  const subject = requireObject(data.subjectSnapshot);
+
+  let subjectSnapshot;
+
+  try {
+    subjectSnapshot = buildWeeklyTableAttendanceSessionSnapshot({
+      localDate: requireString(
+        subject.localDate,
+        "INVALID_MEMBER_ACTIVITY_DATA",
+      ),
+      title: requireString(
+        subject.title,
+        "INVALID_MEMBER_ACTIVITY_DATA",
+      ),
+      system: requireString(
+        subject.system,
+        "INVALID_MEMBER_ACTIVITY_DATA",
+      ),
+      gameMasterName: requireString(
+        subject.gameMasterName,
+        "INVALID_MEMBER_ACTIVITY_DATA",
+      ),
+      startsAt: requireString(
+        subject.startsAt,
+        "INVALID_MEMBER_ACTIVITY_DATA",
+      ),
+      timeZone: requireString(
+        subject.timeZone,
+        "INVALID_MEMBER_ACTIVITY_DATA",
+      ),
+      ...(subject.locationName !== undefined ?
+        {
+          locationName: requireString(
+            subject.locationName,
+            "INVALID_MEMBER_ACTIVITY_DATA",
+          ),
+        } :
+        {}),
+    });
+  } catch {
+    throw new Error("INVALID_MEMBER_ACTIVITY_DATA");
+  }
+
+  return {
+    activityEventId,
+    kind: "weekly-table-attendance",
+    action: data.action,
+    occurredAt: requireTimestamp(data.occurredAt)
+      .toDate()
+      .toISOString(),
+    actorUid: requireString(
+      data.actorUid,
+      "INVALID_MEMBER_ACTIVITY_DATA",
+    ),
+    weeklyTableId: requireString(
+      data.weeklyTableId,
+      "INVALID_MEMBER_ACTIVITY_DATA",
+    ),
+    sessionId: requireString(
+      data.sessionId,
+      "INVALID_MEMBER_ACTIVITY_DATA",
+    ),
+    aggregateRevision: requireAggregateRevision(
+      data.aggregateRevision,
+    ),
+    source: data.source,
+    subjectSnapshot,
+  };
+}
+
 function buildEventParticipationActivity(
   activityEventId: string,
   data: Record<string, unknown>,
@@ -311,6 +432,13 @@ function buildMemberActivity(
 ): MemberLegajoActivity {
   if (data.kind === "weekly-table-reservation") {
     return buildWeeklyTableActivity(activityEventId, data);
+  }
+
+  if (data.kind === "weekly-table-attendance") {
+    return buildWeeklyTableAttendanceActivity(
+      activityEventId,
+      data,
+    );
   }
 
   if (data.kind === "event-participation") {
@@ -400,6 +528,7 @@ export async function getMemberLegajoService(
       (
         error.message === "INVALID_EVENT_PARTICIPATION_TRANSITION" ||
         error.message === "INVALID_WEEKLY_TABLE_TRANSITION" ||
+        error.message === "INVALID_WEEKLY_TABLE_ATTENDANCE_TRANSITION" ||
         error.message === "INVALID_AGGREGATE_REVISION_SEQUENCE"
       )
     ) {
