@@ -7,12 +7,15 @@ import { MemberLegajoPanel } from '../features/members/components/MemberLegajoPa
 import { getMembers } from '../features/members/services/memberService';
 import type { Member } from '../features/members/types/member';
 import { WeeklyTableAdminSection } from '../features/weekly-tables/components/WeeklyTableAdminSection';
+import { WeeklyTableAttendanceAdminSection } from '../features/weekly-tables/components/WeeklyTableAttendanceAdminSection';
 import { TableReservationAdminSection } from '../features/weekly-tables/components/TableReservationAdminSection';
 import { useWeeklyTableAdmin } from '../features/weekly-tables/hooks/useWeeklyTableAdmin';
+import { useWeeklyTableAttendanceAdmin } from '../features/weekly-tables/hooks/useWeeklyTableAttendanceAdmin';
 
 export function AdminPage() {
   const { account } = useAccount();
   const weeklyTableAdmin = useWeeklyTableAdmin();
+  const weeklyTableAttendanceAdmin = useWeeklyTableAttendanceAdmin();
 
   const [members, setMembers] = useState<Member[]>([]);
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
@@ -127,6 +130,13 @@ export function AdminPage() {
       <EventAdminSection members={members} />
 
       <WeeklyTableAdminSection admin={weeklyTableAdmin} />
+
+      <WeeklyTableAttendanceAdminSection
+        admin={weeklyTableAttendanceAdmin}
+        members={members}
+        weeklyTables={weeklyTableAdmin.weeklyTables}
+      />
+
 
       <TableReservationAdminSection
         weeklyTables={weeklyTableAdmin.weeklyTables}
