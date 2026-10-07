@@ -31,6 +31,11 @@ const reservationStatusLabels: Record<
   confirmed: 'Confirmada',
 };
 
+const attendanceSourceLabels = {
+  manual: 'Manual',
+  rfid: 'RFID',
+} as const;
+
 const weekdayLabels: Record<number, string> = {
   1: 'Lunes',
   2: 'Martes',
@@ -178,6 +183,51 @@ export function MemberLegajoPanel({
                             .join(', ')}
                         </td>
                         <td>{event.locationName ?? '—'}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+          </section>
+
+          <section aria-labelledby="member-legajo-attendances-heading">
+            <h3 id="member-legajo-attendances-heading">
+              Asistencias a mesas semanales
+            </h3>
+
+            {legajo.weeklyTableAttendances.length === 0 ? (
+              <p>
+                Este socio todavía no tiene asistencias registradas.
+              </p>
+            ) : (
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Fecha</th>
+                    <th scope="col">Mesa</th>
+                    <th scope="col">Horario</th>
+                    <th scope="col">Game Master</th>
+                    <th scope="col">Registro</th>
+                    <th scope="col">Lugar</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {legajo.weeklyTableAttendances.map((attendance) => {
+                    const session = attendance.subjectSnapshot;
+
+                    return (
+                      <tr key={attendance.sessionId}>
+                        <td>{session.localDate}</td>
+                        <td>
+                          <strong>{session.title}</strong>
+                          <div>{session.system}</div>
+                        </td>
+                        <td>{session.startsAt}</td>
+                        <td>{session.gameMasterName}</td>
+                        <td>{attendanceSourceLabels[attendance.source]}</td>
+                        <td>{session.locationName ?? '—'}</td>
                       </tr>
                     );
                   })}

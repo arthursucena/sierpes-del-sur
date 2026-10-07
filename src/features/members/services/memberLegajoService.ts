@@ -39,6 +39,25 @@ export interface MemberLegajoWeeklyTableReservation {
   subjectSnapshot: MemberLegajoWeeklyTableSubjectSnapshot;
 }
 
+export type MemberLegajoWeeklyTableAttendanceSource = 'manual' | 'rfid';
+
+export interface MemberLegajoWeeklyTableAttendanceSubjectSnapshot {
+  localDate: string;
+  title: string;
+  system: string;
+  gameMasterName: string;
+  startsAt: string;
+  timeZone: string;
+  locationName?: string;
+}
+
+export interface MemberLegajoWeeklyTableAttendance {
+  weeklyTableId: string;
+  sessionId: string;
+  source: MemberLegajoWeeklyTableAttendanceSource;
+  subjectSnapshot: MemberLegajoWeeklyTableAttendanceSubjectSnapshot;
+}
+
 export interface MemberLegajo {
   memberId: string;
   displayName: string;
@@ -47,6 +66,7 @@ export interface MemberLegajo {
   joinedAt: string;
   eventParticipations: MemberLegajoEventParticipation[];
   weeklyTableReservations: MemberLegajoWeeklyTableReservation[];
+  weeklyTableAttendances: MemberLegajoWeeklyTableAttendance[];
 }
 
 interface GetMemberLegajoData {
@@ -61,6 +81,7 @@ interface GetMemberLegajoResult {
   joinedAt: unknown;
   eventParticipations: unknown;
   weeklyTableReservations: unknown;
+  weeklyTableAttendances: unknown;
 }
 
 function isClubRole(value: unknown): value is ClubRole {
@@ -248,6 +269,90 @@ function parseWeeklyTableReservations(
   });
 }
 
+function isWeeklyTableAttendanceSource(
+  value: unknown,
+): value is MemberLegajoWeeklyTableAttendanceSource {
+  return value === 'manual' || value === 'rfid';
+}
+
+function parseWeeklyTableAttendanceSubjectSnapshot(
+  value: unknown,
+): MemberLegajoWeeklyTableAttendanceSubjectSnapshot {
+  const subject = requireRecord(
+    value,
+    'weekly table attendance subjectSnapshot',
+  );
+
+  const locationName = optionalString(
+    subject.locationName,
+    'weekly table attendance locationName',
+  );
+
+  return {
+    localDate: requireString(
+      subject.localDate,
+      'weekly table attendance localDate',
+    ),
+    title: requireString(
+      subject.title,
+      'weekly table attendance title',
+    ),
+    system: requireString(
+      subject.system,
+      'weekly table attendance system',
+    ),
+    gameMasterName: requireString(
+      subject.gameMasterName,
+      'weekly table attendance gameMasterName',
+    ),
+    startsAt: requireString(
+      subject.startsAt,
+      'weekly table attendance startsAt',
+    ),
+    timeZone: requireString(
+      subject.timeZone,
+      'weekly table attendance timeZone',
+    ),
+    ...(locationName ? { locationName } : {}),
+  };
+}
+
+function parseWeeklyTableAttendances(
+  value: unknown,
+): MemberLegajoWeeklyTableAttendance[] {
+  if (!Array.isArray(value)) {
+    throw new Error('Invalid member legajo weeklyTableAttendances');
+  }
+
+  return value.map((item) => {
+    const record = requireRecord(
+      item,
+      'weekly table attendance',
+    );
+
+    if (!isWeeklyTableAttendanceSource(record.source)) {
+      throw new Error(
+        'Invalid member legajo weekly table attendance source',
+      );
+    }
+
+    return {
+      weeklyTableId: requireString(
+        record.weeklyTableId,
+        'weekly table attendance weeklyTableId',
+      ),
+      sessionId: requireString(
+        record.sessionId,
+        'weekly table attendance sessionId',
+      ),
+      source: record.source,
+      subjectSnapshot: parseWeeklyTableAttendanceSubjectSnapshot(
+        record.subjectSnapshot,
+      ),
+    };
+  });
+}
+
 function parseMemberLegajo(
   data: GetMemberLegajoResult,
 ): MemberLegajo {
@@ -266,6 +371,9 @@ function parseMemberLegajo(
     ),
     weeklyTableReservations: parseWeeklyTableReservations(
       data.weeklyTableReservations,
+    ),
+    weeklyTableAttendances: parseWeeklyTableAttendances(
+      data.weeklyTableAttendances,
     ),
   };
 }
