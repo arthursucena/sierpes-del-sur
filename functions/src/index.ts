@@ -71,3 +71,11 @@ export {
 export {
   getMemberLegajo,
 } from "./memberLegajo/getMemberLegajoCallable";
+
+export {
+  getMyMemberProfile,
+} from "./memberProfiles/getMyMemberProfileCallable";
+
+export {
+  updateMyMemberProfile,
+} from "./memberProfiles/updateMyMemberProfileCallable";
