@@ -33,6 +33,10 @@ export {
 export {updateWeeklyTable} from "./weeklyTables/updateWeeklyTableCallable";
 
 export {
+  createWeeklyTableSession,
+} from "./weeklyTableSessions/createWeeklyTableSessionCallable";
+
+export {
   recordMemberParticipation,
 } from "./memberParticipations/recordMemberParticipationCallable";
 
