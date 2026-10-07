@@ -33,6 +33,12 @@ const identities = [
     password: 'SierpesSocio2026!',
     displayName: 'Socio de Prueba',
   },
+  {
+    uid: 'test-user-socio-2',
+    email: 'socio.dos@sierpes.local',
+    password: 'SierpesSocioDos2026!',
+    displayName: 'Segundo Socio',
+  },
 ];
 
 const documents = [
@@ -64,6 +70,29 @@ const documents = [
     path: 'memberAccountClaims/test-member-socio',
     data: {
       uid: 'test-user-socio',
+    },
+  },
+  {
+    path: 'accounts/test-user-socio-2',
+    data: {
+      email: 'socio.dos@sierpes.local',
+      memberId: 'test-member-socio-2',
+      role: 'member',
+    },
+  },
+  {
+    path: 'members/test-member-socio-2',
+    data: {
+      displayName: 'Segundo Socio',
+      email: 'socio.dos@sierpes.local',
+      status: 'active',
+      joinedAt: '2026-10-07',
+    },
+  },
+  {
+    path: 'memberAccountClaims/test-member-socio-2',
+    data: {
+      uid: 'test-user-socio-2',
     },
   },
   {
@@ -201,6 +230,7 @@ try {
   console.log('✓ Development environment is canonical');
   console.log('  admin: admin@sierpes.local');
   console.log('  member: socio.prueba@sierpes.local');
+  console.log('  second member: socio.dos@sierpes.local');
   console.log('  weekly tables: 3');
 } finally {
   await deleteApp(app);

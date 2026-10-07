@@ -77,5 +77,9 @@ export {
 } from "./memberProfiles/getMyMemberProfileCallable";
 
 export {
+  getMemberProfile,
+} from "./memberProfiles/getMemberProfileCallable";
+
+export {
   updateMyMemberProfile,
 } from "./memberProfiles/updateMyMemberProfileCallable";
