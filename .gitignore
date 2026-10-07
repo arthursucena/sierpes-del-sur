@@ -37,3 +37,8 @@ ui-debug.log
 
 # Firebase Emulator local state
 .emulator-data/
+
+# Local development backups
+*.backup-*
+.firebase-emulator-backup*/
+....
