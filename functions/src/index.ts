@@ -81,5 +81,9 @@ export {
 } from "./memberProfiles/getMemberProfileCallable";
 
 export {
+  listMemberProfiles,
+} from "./memberProfiles/listMemberProfilesCallable";
+
+export {
   updateMyMemberProfile,
 } from "./memberProfiles/updateMyMemberProfileCallable";
