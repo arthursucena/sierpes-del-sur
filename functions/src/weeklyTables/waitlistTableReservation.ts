@@ -1,5 +1,10 @@
+import {
+  transitionReservationStatus,
+  type ReservationStatus,
+} from "./reservationStateMachine";
+
 export interface WaitlistableReservation {
-  status: "pending" | "confirmed" | "waitlisted" | "cancelled";
+  status: ReservationStatus;
 }
 
 export type WaitlistDecision =
@@ -22,17 +27,12 @@ export type WaitlistDecision =
 export function decideReservationWaitlist(
   reservation: WaitlistableReservation,
 ): WaitlistDecision {
-  if (reservation.status === "waitlisted") {
-    return {
-      action: "reuse",
-    };
-  }
-
-  if (reservation.status !== "pending") {
-    throw new Error("RESERVATION_NOT_WAITLISTABLE");
-  }
+  const transition = transitionReservationStatus(
+    reservation.status,
+    "waitlist",
+  );
 
   return {
-    action: "waitlist",
+    action: transition.changed ? "waitlist" : "reuse",
   };
 }

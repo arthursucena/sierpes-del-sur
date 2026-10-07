@@ -1,4 +1,12 @@
-export type ActiveReservationStatus = "pending" | "confirmed" | "waitlisted";
+import {
+  transitionReservationStatus,
+  type ReservationStatus,
+} from "./reservationStateMachine";
+
+export type ActiveReservationStatus = Exclude<
+  ReservationStatus,
+  "cancelled"
+>;
 
 export interface ExistingReservation {
   status: ActiveReservationStatus | "cancelled";
@@ -60,22 +68,28 @@ export function buildMemberReservationId(
 export function decideReservationRequest(
   existing: ExistingReservation | null,
 ): ReservationDecision {
-  if (!existing) {
+  const previousStatus = existing?.status ?? null;
+  const transition = transitionReservationStatus(
+    previousStatus,
+    "request",
+  );
+
+  if (previousStatus === null) {
     return {
       action: "create",
-      status: "pending",
+      status: transition.status as "pending",
     };
   }
 
-  if (existing.status === "cancelled") {
+  if (previousStatus === "cancelled") {
     return {
       action: "reopen",
-      status: "pending",
+      status: transition.status as "pending",
     };
   }
 
   return {
     action: "reuse",
-    status: existing.status,
+    status: transition.status as ActiveReservationStatus,
   };
 }

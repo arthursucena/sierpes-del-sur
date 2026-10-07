@@ -156,8 +156,150 @@ describe("confirmTableReservationService integration", () => {
     ]);
 
     expect(reservation.get("status")).toBe("confirmed");
+    expect(reservation.get("revision")).toBe(1);
     expect(table.get("confirmedCount")).toBe(3);
+
+    const activitySnapshot = await firestore
+      .collection("memberActivityEvents")
+      .where("reservationId", "==", "reservation-1")
+      .get();
+
+    expect(activitySnapshot.size).toBe(1);
+
+    const activity = activitySnapshot.docs[0];
+
+    expect(activity?.data()).toMatchObject({
+      kind: "weekly-table-reservation",
+      action: "confirmed",
+      memberId: "reservation-1-member",
+      weeklyTableId: "table-1",
+      reservationId: "reservation-1",
+      aggregateRevision: 1,
+      actorUid: "admin-uid",
+    });
+    expect(activity?.get("occurredAt")).toBeDefined();
   });
+
+  it("increments an existing reservation revision atomically",
+    async () => {
+      await createAccount("admin-uid", "admin");
+      await createWeeklyTable("table-1", 5, 2);
+      await createReservation("reservation-1", "table-1", "pending");
+
+      await firestore
+        .collection("tableReservations")
+        .doc("reservation-1")
+        .update({
+          revision: 7,
+        });
+
+      await confirmTableReservationService(firestore, {
+        reservationId: "reservation-1",
+        adminUid: "admin-uid",
+      });
+
+      const [reservation, table, activitySnapshot] = await Promise.all([
+        firestore
+          .collection("tableReservations")
+          .doc("reservation-1")
+          .get(),
+        firestore
+          .collection("weeklyTables")
+          .doc("table-1")
+          .get(),
+        firestore
+          .collection("memberActivityEvents")
+          .where("reservationId", "==", "reservation-1")
+          .get(),
+      ]);
+
+      expect(reservation.get("status")).toBe("confirmed");
+      expect(reservation.get("revision")).toBe(8);
+      expect(table.get("confirmedCount")).toBe(3);
+      expect(activitySnapshot.size).toBe(1);
+      expect(
+        activitySnapshot.docs[0]?.get("aggregateRevision"),
+      ).toBe(8);
+    });
+
+  it("rejects an invalid aggregate revision without consuming a seat",
+    async () => {
+      await createAccount("admin-uid", "admin");
+      await createWeeklyTable("table-1", 5, 2);
+      await createReservation("reservation-1", "table-1", "pending");
+
+      await firestore
+        .collection("tableReservations")
+        .doc("reservation-1")
+        .update({
+          revision: 0,
+        });
+
+      await expect(
+        confirmTableReservationService(firestore, {
+          reservationId: "reservation-1",
+          adminUid: "admin-uid",
+        }),
+      ).rejects.toThrow("INVALID_AGGREGATE_REVISION");
+
+      const [reservation, table, activitySnapshot] = await Promise.all([
+        firestore
+          .collection("tableReservations")
+          .doc("reservation-1")
+          .get(),
+        firestore
+          .collection("weeklyTables")
+          .doc("table-1")
+          .get(),
+        firestore
+          .collection("memberActivityEvents")
+          .where("reservationId", "==", "reservation-1")
+          .get(),
+      ]);
+
+      expect(reservation.get("status")).toBe("pending");
+      expect(reservation.get("revision")).toBe(0);
+      expect(table.get("confirmedCount")).toBe(2);
+      expect(activitySnapshot.empty).toBe(true);
+    });
+
+  it("confirms a waitlisted reservation and records the transition",
+    async () => {
+      await createAccount("admin-uid", "admin");
+      await createWeeklyTable("table-1", 5, 2);
+      await createReservation("reservation-1", "table-1", "waitlisted");
+
+      const result = await confirmTableReservationService(firestore, {
+        reservationId: "reservation-1",
+        adminUid: "admin-uid",
+      });
+
+      expect(result).toEqual({
+        reservationId: "reservation-1",
+        status: "confirmed",
+        changed: true,
+      });
+
+      const [reservation, table, activitySnapshot] = await Promise.all([
+        firestore
+          .collection("tableReservations")
+          .doc("reservation-1")
+          .get(),
+        firestore
+          .collection("weeklyTables")
+          .doc("table-1")
+          .get(),
+        firestore
+          .collection("memberActivityEvents")
+          .where("reservationId", "==", "reservation-1")
+          .get(),
+      ]);
+
+      expect(reservation.get("status")).toBe("confirmed");
+      expect(table.get("confirmedCount")).toBe(3);
+      expect(activitySnapshot.size).toBe(1);
+      expect(activitySnapshot.docs[0]?.get("action")).toBe("confirmed");
+    });
 
   it("treats a missing confirmedCount as zero during migration", async () => {
     await createAccount("admin-uid", "admin");
@@ -215,6 +357,20 @@ describe("confirmTableReservationService integration", () => {
       .get();
 
     expect(table.get("confirmedCount")).toBe(1);
+
+    const reservation = await firestore
+      .collection("tableReservations")
+      .doc("reservation-1")
+      .get();
+
+    expect(reservation.get("revision")).toBeUndefined();
+
+    const activitySnapshot = await firestore
+      .collection("memberActivityEvents")
+      .where("reservationId", "==", "reservation-1")
+      .get();
+
+    expect(activitySnapshot.empty).toBe(true);
   });
 
   it("never exceeds capacity under concurrent confirmations", async () => {
@@ -262,5 +418,22 @@ describe("confirmTableReservationService integration", () => {
     expect(
       statuses.filter((status) => status === "pending"),
     ).toHaveLength(1);
+
+    const activitySnapshot = await firestore
+      .collection("memberActivityEvents")
+      .where("weeklyTableId", "==", "table-1")
+      .get();
+
+    expect(activitySnapshot.size).toBe(1);
+    expect(activitySnapshot.docs[0]?.get("action")).toBe("confirmed");
+
+    const confirmedReservationId =
+      reservationA.get("status") === "confirmed" ?
+        "reservation-a" :
+        "reservation-b";
+
+    expect(
+      activitySnapshot.docs[0]?.get("reservationId"),
+    ).toBe(confirmedReservationId);
   });
 });

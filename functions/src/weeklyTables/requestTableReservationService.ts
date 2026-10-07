@@ -1,6 +1,16 @@
 import {FieldValue, Firestore} from "firebase-admin/firestore";
 
 import {
+  nextAggregateRevision,
+} from "../memberActivity/aggregateRevision";
+import {
+  buildWeeklyTableActivityEvent,
+  buildWeeklyTableSubjectSnapshot,
+} from "../memberActivity/memberActivityEvent";
+import {
+  writeMemberActivityEvent,
+} from "../memberActivity/writeMemberActivityEvent";
+import {
   buildMemberReservationId,
   decideReservationRequest,
   type ActiveReservationStatus,
@@ -77,6 +87,18 @@ export async function requestTableReservationService(
       throw new Error("WEEKLY_TABLE_NOT_OPEN");
     }
 
+    const subjectSnapshot = buildWeeklyTableSubjectSnapshot({
+      title: weeklyTable.title,
+      system: weeklyTable.system,
+      gameMasterName: weeklyTable.gameMasterName,
+      weekday: weeklyTable.weekday,
+      startsAt: weeklyTable.startsAt,
+      timeZone: weeklyTable.timeZone,
+      ...(weeklyTable.locationName !== undefined ?
+        {locationName: weeklyTable.locationName} :
+        {}),
+    });
+
     const memberId = account.memberId.trim();
     const reservationId = buildMemberReservationId(weeklyTableId, memberId);
 
@@ -119,6 +141,10 @@ export async function requestTableReservationService(
       };
     }
 
+    const aggregateRevision = nextAggregateRevision(
+      existingReservation?.revision,
+    );
+
     transaction.set(
       reservationRef,
       {
@@ -128,10 +154,26 @@ export async function requestTableReservationService(
           memberId,
         },
         status: "pending",
+        revision: aggregateRevision,
         createdAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
       },
       {merge: false},
+    );
+
+    writeMemberActivityEvent(
+      db,
+      transaction,
+      buildWeeklyTableActivityEvent({
+        kind: "weekly-table-reservation",
+        action: "requested",
+        memberId,
+        weeklyTableId,
+        reservationId,
+        aggregateRevision,
+        actorUid: input.identity.uid,
+        subjectSnapshot,
+      }),
     );
 
     return {

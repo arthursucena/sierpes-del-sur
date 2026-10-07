@@ -1,6 +1,20 @@
 import {Firestore} from "firebase-admin/firestore";
 
 import {
+  nextAggregateRevision,
+} from "../memberActivity/aggregateRevision";
+import {
+  buildEventParticipationActivityEvent,
+  buildEventSubjectSnapshot,
+} from "../memberActivity/memberActivityEvent";
+import {
+  writeMemberActivityEvent,
+} from "../memberActivity/writeMemberActivityEvent";
+import {
+  isMemberParticipationRole,
+  type MemberParticipationRole,
+} from "./recordMemberParticipation";
+import {
   buildMemberParticipationId,
 } from "./recordMemberParticipationService";
 
@@ -40,14 +54,12 @@ export async function deleteMemberParticipationService(
   const accountRef = db.collection("accounts").doc(adminUid);
   const eventRef = db.collection("events").doc(eventId);
   const memberRef = db.collection("members").doc(memberId);
-
-  const participationId = buildMemberParticipationId(
-    eventId,
-    memberId,
-  );
-
+  const participationId = buildMemberParticipationId(eventId, memberId);
   const participationRef = db
     .collection("memberParticipations")
+    .doc(participationId);
+  const revisionRef = db
+    .collection("memberParticipationRevisions")
     .doc(participationId);
 
   return db.runTransaction(async (transaction) => {
@@ -56,11 +68,13 @@ export async function deleteMemberParticipationService(
       eventSnapshot,
       memberSnapshot,
       participationSnapshot,
+      revisionSnapshot,
     ] = await Promise.all([
       transaction.get(accountRef),
       transaction.get(eventRef),
       transaction.get(memberRef),
       transaction.get(participationRef),
+      transaction.get(revisionRef),
     ]);
 
     if (!accountSnapshot.exists) {
@@ -79,6 +93,21 @@ export async function deleteMemberParticipationService(
       throw new Error("MEMBER_NOT_FOUND");
     }
 
+    const event = eventSnapshot.data();
+
+    if (!event) {
+      throw new Error("INVALID_EVENT");
+    }
+
+    const subjectSnapshot = buildEventSubjectSnapshot({
+      title: event.title,
+      startsAt: event.startsAt,
+      timeZone: event.timeZone,
+      ...(event.locationName !== undefined ?
+        {locationName: event.locationName} :
+        {}),
+    });
+
     if (!participationSnapshot.exists) {
       throw new Error("PARTICIPATION_NOT_FOUND");
     }
@@ -90,7 +119,45 @@ export async function deleteMemberParticipationService(
       throw new Error("PARTICIPATION_MISMATCH");
     }
 
+    const rawRoles = participationSnapshot.get("roles");
+
+    if (
+      !Array.isArray(rawRoles) ||
+      rawRoles.length === 0 ||
+      !rawRoles.every(isMemberParticipationRole)
+    ) {
+      throw new Error("INVALID_PARTICIPATION");
+    }
+
+    const roles: MemberParticipationRole[] = [...new Set(rawRoles)];
+
+    const aggregateRevision = nextAggregateRevision(
+      revisionSnapshot.exists ?
+        revisionSnapshot.get("revision") :
+        undefined,
+    );
+
+    transaction.set(revisionRef, {
+      revision: aggregateRevision,
+    });
+
     transaction.delete(participationRef);
+
+    writeMemberActivityEvent(
+      db,
+      transaction,
+      buildEventParticipationActivityEvent({
+        kind: "event-participation",
+        action: "removed",
+        memberId,
+        eventId,
+        participationId,
+        roles,
+        aggregateRevision,
+        actorUid: adminUid,
+        subjectSnapshot,
+      }),
+    );
 
     return {
       participationId,

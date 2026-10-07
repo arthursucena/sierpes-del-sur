@@ -164,9 +164,121 @@ describe("cancelTableReservationService integration", () => {
     ]);
 
     expect(reservation.get("status")).toBe("cancelled");
+    expect(reservation.get("revision")).toBe(1);
     expect(reservation.get("cancelledAt")).toBeDefined();
     expect(table.get("confirmedCount")).toBe(2);
+
+    const activitySnapshot = await firestore
+      .collection("memberActivityEvents")
+      .where("reservationId", "==", "reservation-1")
+      .get();
+
+    expect(activitySnapshot.size).toBe(1);
+
+    const activity = activitySnapshot.docs[0];
+
+    expect(activity?.data()).toMatchObject({
+      kind: "weekly-table-reservation",
+      action: "cancelled",
+      memberId: "reservation-1-member",
+      weeklyTableId: "table-1",
+      reservationId: "reservation-1",
+      aggregateRevision: 1,
+      actorUid: "admin-uid",
+    });
+    expect(activity?.get("occurredAt")).toBeDefined();
   });
+
+  it("increments an existing reservation revision atomically",
+    async () => {
+      await createAccount("admin-uid", "admin");
+      await createWeeklyTable("table-1", 3);
+      await createReservation(
+        "reservation-1",
+        "table-1",
+        "confirmed",
+      );
+
+      await firestore
+        .collection("tableReservations")
+        .doc("reservation-1")
+        .update({
+          revision: 7,
+        });
+
+      await cancelTableReservationService(firestore, {
+        reservationId: "reservation-1",
+        adminUid: "admin-uid",
+      });
+
+      const [reservation, table, activitySnapshot] = await Promise.all([
+        firestore
+          .collection("tableReservations")
+          .doc("reservation-1")
+          .get(),
+        firestore
+          .collection("weeklyTables")
+          .doc("table-1")
+          .get(),
+        firestore
+          .collection("memberActivityEvents")
+          .where("reservationId", "==", "reservation-1")
+          .get(),
+      ]);
+
+      expect(reservation.get("status")).toBe("cancelled");
+      expect(reservation.get("revision")).toBe(8);
+      expect(table.get("confirmedCount")).toBe(2);
+      expect(activitySnapshot.size).toBe(1);
+      expect(
+        activitySnapshot.docs[0]?.get("aggregateRevision"),
+      ).toBe(8);
+    });
+
+  it("rejects an invalid aggregate revision without releasing a seat",
+    async () => {
+      await createAccount("admin-uid", "admin");
+      await createWeeklyTable("table-1", 3);
+      await createReservation(
+        "reservation-1",
+        "table-1",
+        "confirmed",
+      );
+
+      await firestore
+        .collection("tableReservations")
+        .doc("reservation-1")
+        .update({
+          revision: 0,
+        });
+
+      await expect(
+        cancelTableReservationService(firestore, {
+          reservationId: "reservation-1",
+          adminUid: "admin-uid",
+        }),
+      ).rejects.toThrow("INVALID_AGGREGATE_REVISION");
+
+      const [reservation, table, activitySnapshot] = await Promise.all([
+        firestore
+          .collection("tableReservations")
+          .doc("reservation-1")
+          .get(),
+        firestore
+          .collection("weeklyTables")
+          .doc("table-1")
+          .get(),
+        firestore
+          .collection("memberActivityEvents")
+          .where("reservationId", "==", "reservation-1")
+          .get(),
+      ]);
+
+      expect(reservation.get("status")).toBe("confirmed");
+      expect(reservation.get("revision")).toBe(0);
+      expect(table.get("confirmedCount")).toBe(3);
+      expect(activitySnapshot.empty).toBe(true);
+    });
 
   it.each(["pending", "waitlisted"] as const)(
     "cancels a %s reservation without changing occupancy",
@@ -193,7 +305,19 @@ describe("cancelTableReservationService integration", () => {
       ]);
 
       expect(reservation.get("status")).toBe("cancelled");
+      expect(reservation.get("revision")).toBe(1);
       expect(table.get("confirmedCount")).toBe(2);
+
+      const activitySnapshot = await firestore
+        .collection("memberActivityEvents")
+        .where("reservationId", "==", "reservation-1")
+        .get();
+
+      expect(activitySnapshot.size).toBe(1);
+      expect(activitySnapshot.docs[0]?.get("action")).toBe("cancelled");
+      expect(activitySnapshot.docs[0]?.get("aggregateRevision")).toBe(1);
+      expect(activitySnapshot.docs[0]?.get("memberId"))
+        .toBe("reservation-1-member");
     },
   );
 
@@ -223,6 +347,20 @@ describe("cancelTableReservationService integration", () => {
       .get();
 
     expect(table.get("confirmedCount")).toBe(2);
+
+    const reservation = await firestore
+      .collection("tableReservations")
+      .doc("reservation-1")
+      .get();
+
+    expect(reservation.get("revision")).toBeUndefined();
+
+    const activitySnapshot = await firestore
+      .collection("memberActivityEvents")
+      .where("reservationId", "==", "reservation-1")
+      .get();
+
+    expect(activitySnapshot.empty).toBe(true);
   });
 
   it("rejects cancellation from a non-admin account", async () => {
@@ -251,6 +389,13 @@ describe("cancelTableReservationService integration", () => {
 
     expect(reservation.get("status")).toBe("confirmed");
     expect(table.get("confirmedCount")).toBe(1);
+
+    const activitySnapshot = await firestore
+      .collection("memberActivityEvents")
+      .where("reservationId", "==", "reservation-1")
+      .get();
+
+    expect(activitySnapshot.empty).toBe(true);
   });
 
   it(
@@ -279,6 +424,13 @@ describe("cancelTableReservationService integration", () => {
         .get();
 
       expect(reservation.get("status")).toBe("confirmed");
+
+      const activitySnapshot = await firestore
+        .collection("memberActivityEvents")
+        .where("reservationId", "==", "reservation-1")
+        .get();
+
+      expect(activitySnapshot.empty).toBe(true);
     },
   );
 });

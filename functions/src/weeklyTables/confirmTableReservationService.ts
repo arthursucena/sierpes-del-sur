@@ -1,6 +1,16 @@
 import {FieldValue, Firestore} from "firebase-admin/firestore";
 
 import {
+  nextAggregateRevision,
+} from "../memberActivity/aggregateRevision";
+import {
+  buildWeeklyTableActivityEvent,
+  buildWeeklyTableSubjectSnapshot,
+} from "../memberActivity/memberActivityEvent";
+import {
+  writeMemberActivityEvent,
+} from "../memberActivity/writeMemberActivityEvent";
+import {
   decideReservationConfirmation,
 } from "./confirmTableReservation";
 
@@ -88,8 +98,23 @@ export async function confirmTableReservationService(
 
     const weeklyTable = weeklyTableSnapshot.data();
 
+    if (!weeklyTable) {
+      throw new Error("INVALID_WEEKLY_TABLE");
+    }
+
+    const subjectSnapshot = buildWeeklyTableSubjectSnapshot({
+      title: weeklyTable.title,
+      system: weeklyTable.system,
+      gameMasterName: weeklyTable.gameMasterName,
+      weekday: weeklyTable.weekday,
+      startsAt: weeklyTable.startsAt,
+      timeZone: weeklyTable.timeZone,
+      ...(weeklyTable.locationName !== undefined ?
+        {locationName: weeklyTable.locationName} :
+        {}),
+    });
+
     if (
-      !weeklyTable ||
       !Number.isInteger(weeklyTable.capacity) ||
       weeklyTable.capacity < 1
     ) {
@@ -118,8 +143,24 @@ export async function confirmTableReservationService(
       };
     }
 
+    const requester = reservation.requester;
+
+    if (
+      !requester ||
+      requester.type !== "member" ||
+      typeof requester.memberId !== "string" ||
+      !requester.memberId.trim()
+    ) {
+      throw new Error("INVALID_RESERVATION");
+    }
+
+    const aggregateRevision = nextAggregateRevision(
+      reservation.revision,
+    );
+
     transaction.update(reservationRef, {
       status: "confirmed",
+      revision: aggregateRevision,
       confirmedAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     });
@@ -128,6 +169,21 @@ export async function confirmTableReservationService(
       confirmedCount: decision.nextConfirmedCount,
       updatedAt: FieldValue.serverTimestamp(),
     });
+
+    writeMemberActivityEvent(
+      db,
+      transaction,
+      buildWeeklyTableActivityEvent({
+        kind: "weekly-table-reservation",
+        action: "confirmed",
+        memberId: requester.memberId,
+        weeklyTableId,
+        reservationId,
+        aggregateRevision,
+        actorUid: adminUid,
+        subjectSnapshot,
+      }),
+    );
 
     return {
       reservationId,

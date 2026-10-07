@@ -74,7 +74,10 @@ async function createAccount(
  */
 async function createEvent(eventId: string): Promise<void> {
   await firestore.collection("events").doc(eventId).set({
-    title: "Evento de prueba",
+    title: " Evento de prueba ",
+    startsAt: "2026-10-31T10:00",
+    timeZone: " America/Argentina/Cordoba ",
+    locationName: " Sierpes del Sur ",
   });
 }
 
@@ -143,6 +146,38 @@ describe("recordMemberParticipationService integration", () => {
     expect(snapshot.get("roles")).toEqual(["player", "staff"]);
     expect(snapshot.get("createdAt")).toBeDefined();
     expect(snapshot.get("updatedAt")).toBeDefined();
+
+    const activitySnapshot = await firestore
+      .collection("memberActivityEvents")
+      .get();
+
+    expect(activitySnapshot.size).toBe(1);
+
+    const activity = activitySnapshot.docs[0];
+
+    expect(activity.get("kind")).toBe("event-participation");
+    expect(activity.get("action")).toBe("recorded");
+    expect(activity.get("memberId")).toBe("member-1");
+    expect(activity.get("eventId")).toBe("event-1");
+    expect(activity.get("participationId")).toBe("event-1__member-1");
+    expect(activity.get("aggregateRevision")).toBe(1);
+    expect(activity.get("roles")).toEqual(["player", "staff"]);
+    expect(activity.get("actorUid")).toBe("admin-uid");
+    expect(activity.get("subjectSnapshot")).toEqual({
+      title: "Evento de prueba",
+      startsAt: "2026-10-31T10:00",
+      timeZone: "America/Argentina/Cordoba",
+      locationName: "Sierpes del Sur",
+    });
+    expect(activity.get("occurredAt")).toBeDefined();
+
+    const revision = await firestore
+      .collection("memberParticipationRevisions")
+      .doc("event-1__member-1")
+      .get();
+
+    expect(revision.exists).toBe(true);
+    expect(revision.get("revision")).toBe(1);
   });
 
   it("updates the stable participation instead of duplicating it", async () => {
@@ -186,7 +221,131 @@ describe("recordMemberParticipationService integration", () => {
       .get();
 
     expect(allParticipations.size).toBe(1);
+
+    const activitySnapshot = await firestore
+      .collection("memberActivityEvents")
+      .orderBy("occurredAt", "asc")
+      .get();
+
+    expect(activitySnapshot.size).toBe(2);
+    expect(activitySnapshot.docs[0].get("action")).toBe("recorded");
+    expect(activitySnapshot.docs[0].get("aggregateRevision")).toBe(1);
+    expect(activitySnapshot.docs[0].get("roles")).toEqual(["player"]);
+    expect(activitySnapshot.docs[1].get("action")).toBe("roles-updated");
+    expect(activitySnapshot.docs[1].get("aggregateRevision")).toBe(2);
+    expect(activitySnapshot.docs[1].get("roles")).toEqual(["game-master"]);
+
+    const revision = await firestore
+      .collection("memberParticipationRevisions")
+      .doc(first.participationId)
+      .get();
+
+    expect(revision.get("revision")).toBe(2);
   });
+
+  it("does not record history when roles are semantically unchanged", async () => {
+    await createAccount("admin-uid", "admin");
+    await createEvent("event-1");
+    await createMember("member-1");
+
+    await recordMemberParticipationService(firestore, {
+      adminUid: "admin-uid",
+      eventId: "event-1",
+      memberId: "member-1",
+      roles: ["player", "staff"],
+    });
+
+    const before = await firestore
+      .collection("memberParticipations")
+      .doc("event-1__member-1")
+      .get();
+
+    const beforeUpdatedAt = before.get("updatedAt");
+
+    const result = await recordMemberParticipationService(firestore, {
+      adminUid: "admin-uid",
+      eventId: "event-1",
+      memberId: "member-1",
+      roles: ["staff", "player", "staff"],
+    });
+
+    expect(result.created).toBe(false);
+    expect(result.roles).toEqual(["staff", "player"]);
+
+    const after = await firestore
+      .collection("memberParticipations")
+      .doc("event-1__member-1")
+      .get();
+
+    expect(after.get("roles")).toEqual(["player", "staff"]);
+    expect(after.get("updatedAt").isEqual(beforeUpdatedAt)).toBe(true);
+
+    const activitySnapshot = await firestore
+      .collection("memberActivityEvents")
+      .get();
+
+    expect(activitySnapshot.size).toBe(1);
+    expect(activitySnapshot.docs[0].get("action")).toBe("recorded");
+    expect(activitySnapshot.docs[0].get("aggregateRevision")).toBe(1);
+
+    const revision = await firestore
+      .collection("memberParticipationRevisions")
+      .doc("event-1__member-1")
+      .get();
+
+    expect(revision.get("revision")).toBe(1);
+  });
+
+  it("rejects an invalid durable revision without changing participation",
+    async () => {
+      await createAccount("admin-uid", "admin");
+      await createEvent("event-1");
+      await createMember("member-1");
+
+      await firestore
+        .collection("memberParticipations")
+        .doc("event-1__member-1")
+        .set({
+          eventId: "event-1",
+          memberId: "member-1",
+          roles: ["player"],
+        });
+
+      await firestore
+        .collection("memberParticipationRevisions")
+        .doc("event-1__member-1")
+        .set({
+          revision: 0,
+        });
+
+      await expect(
+        recordMemberParticipationService(firestore, {
+          adminUid: "admin-uid",
+          eventId: "event-1",
+          memberId: "member-1",
+          roles: ["game-master"],
+        }),
+      ).rejects.toThrow("INVALID_AGGREGATE_REVISION");
+
+      const [participation, revision, activitySnapshot] =
+        await Promise.all([
+          firestore
+            .collection("memberParticipations")
+            .doc("event-1__member-1")
+            .get(),
+          firestore
+            .collection("memberParticipationRevisions")
+            .doc("event-1__member-1")
+            .get(),
+          firestore
+            .collection("memberActivityEvents")
+            .get(),
+        ]);
+
+      expect(participation.get("roles")).toEqual(["player"]);
+      expect(revision.get("revision")).toBe(0);
+      expect(activitySnapshot.empty).toBe(true);
+    });
 
   it("rejects a non-admin account", async () => {
     await createAccount("member-uid", "member");

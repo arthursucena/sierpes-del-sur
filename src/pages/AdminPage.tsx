@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useAccount } from '../features/auth/hooks/useAccount';
 import { EventAdminSection } from '../features/events/components/EventAdminSection';
 import { MemberForm } from '../features/members/components/MemberForm';
+import { MemberLegajoPanel } from '../features/members/components/MemberLegajoPanel';
 import { getMembers } from '../features/members/services/memberService';
 import type { Member } from '../features/members/types/member';
 import { WeeklyTableAdminSection } from '../features/weekly-tables/components/WeeklyTableAdminSection';
@@ -14,6 +15,7 @@ export function AdminPage() {
   const weeklyTableAdmin = useWeeklyTableAdmin();
 
   const [members, setMembers] = useState<Member[]>([]);
+  const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -90,6 +92,7 @@ export function AdminPage() {
                 <th scope="col">Correo</th>
                 <th scope="col">Estado</th>
                 <th scope="col">Alta del legajo</th>
+                <th scope="col">Acciones</th>
               </tr>
             </thead>
             <tbody>
@@ -99,12 +102,27 @@ export function AdminPage() {
                   <td>{member.email}</td>
                   <td>{member.status === 'active' ? 'Activo' : 'Inactivo'}</td>
                   <td>{member.joinedAt}</td>
+                  <td>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedMemberId(member.id)}
+                    >
+                      Ver legajo
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         )}
       </section>
+
+      {selectedMemberId && (
+        <MemberLegajoPanel
+          memberId={selectedMemberId}
+          onClose={() => setSelectedMemberId(null)}
+        />
+      )}
 
       <EventAdminSection members={members} />
 

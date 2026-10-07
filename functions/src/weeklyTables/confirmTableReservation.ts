@@ -1,10 +1,15 @@
+import {
+  transitionReservationStatus,
+  type ReservationStatus,
+} from "./reservationStateMachine";
+
 export interface ConfirmableWeeklyTable {
   capacity: number;
   confirmedCount: number;
 }
 
 export interface ConfirmableReservation {
-  status: "pending" | "confirmed" | "waitlisted" | "cancelled";
+  status: ReservationStatus;
 }
 
 export type ConfirmationDecision =
@@ -38,18 +43,16 @@ export function decideReservationConfirmation(
     throw new Error("INVALID_WEEKLY_TABLE_CAPACITY_STATE");
   }
 
-  if (reservation.status === "confirmed") {
+  const transition = transitionReservationStatus(
+    reservation.status,
+    "confirm",
+  );
+
+  if (!transition.changed) {
     return {
       action: "reuse",
       nextConfirmedCount: table.confirmedCount,
     };
-  }
-
-  if (
-    reservation.status !== "pending" &&
-    reservation.status !== "waitlisted"
-  ) {
-    throw new Error("RESERVATION_NOT_CONFIRMABLE");
   }
 
   if (table.confirmedCount >= table.capacity) {

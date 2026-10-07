@@ -1,6 +1,8 @@
+import {deleteApp, initializeApp} from "firebase-admin/app";
 import {
   Firestore,
   Timestamp,
+  getFirestore,
 } from "firebase-admin/firestore";
 import {
   afterAll,
@@ -15,29 +17,35 @@ import {
   requestTableReservationService,
 } from "../../src/weeklyTables/requestTableReservationService";
 
-const PROJECT_ID = "sierpes-del-sur";
-const EMULATOR_HOST = "127.0.0.1";
-const EMULATOR_PORT = 8080;
+const projectId = "sierpes-del-sur-request-reservation-test";
+const app = initializeApp(
+  {projectId},
+  "request-table-reservation-tests",
+);
 
 let db: Firestore;
 
 /**
- * Deletes documents created by this integration test.
+ * Removes all emulator documents between integration tests.
  *
  * @return {Promise<void>} Completion promise.
  */
 async function clearTestData(): Promise<void> {
-  const collections = [
-    "tableReservations",
-    "weeklyTables",
-    "accounts",
-  ];
+  const host = process.env.FIRESTORE_EMULATOR_HOST;
 
-  for (const collectionName of collections) {
-    const snapshot = await db.collection(collectionName).get();
+  if (!host) {
+    throw new Error("FIRESTORE_EMULATOR_HOST is required");
+  }
 
-    await Promise.all(
-      snapshot.docs.map((document) => document.ref.delete()),
+  const response = await fetch(
+    `http://${host}/emulator/v1/projects/${projectId}` +
+      "/databases/(default)/documents",
+    {method: "DELETE"},
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      `Failed to clear Firestore emulator: ${response.status}`,
     );
   }
 }
@@ -75,12 +83,13 @@ const identity = {
 
 describe("requestTableReservationService integration", () => {
   beforeAll(() => {
-    process.env.FIRESTORE_EMULATOR_HOST =
-      `${EMULATOR_HOST}:${EMULATOR_PORT}`;
+    if (!process.env.FIRESTORE_EMULATOR_HOST) {
+      throw new Error(
+        "Integration tests must run against the Firestore emulator",
+      );
+    }
 
-    db = new Firestore({
-      projectId: PROJECT_ID,
-    });
+    db = getFirestore(app);
   });
 
   beforeEach(async () => {
@@ -90,7 +99,7 @@ describe("requestTableReservationService integration", () => {
 
   afterAll(async () => {
     await clearTestData();
-    await db.terminate();
+    await deleteApp(app);
   });
 
   it("creates a pending reservation from the trusted account member ID",
@@ -124,8 +133,29 @@ describe("requestTableReservationService integration", () => {
         memberId: "member-reservation-test",
       });
       expect(reservation?.status).toBe("pending");
+      expect(reservation?.revision).toBe(1);
       expect(reservation?.createdAt).toBeInstanceOf(Timestamp);
       expect(reservation?.updatedAt).toBeInstanceOf(Timestamp);
+
+      const activitySnapshot = await db
+        .collection("memberActivityEvents")
+        .where("memberId", "==", "member-reservation-test")
+        .get();
+
+      expect(activitySnapshot.size).toBe(1);
+
+      const activity = activitySnapshot.docs[0]?.data();
+
+      expect(activity).toMatchObject({
+        kind: "weekly-table-reservation",
+        action: "requested",
+        memberId: "member-reservation-test",
+        weeklyTableId: "table-reservation-test",
+        reservationId: result.reservationId,
+        aggregateRevision: 1,
+        actorUid: "uid-reservation-test",
+      });
+      expect(activity?.occurredAt).toBeInstanceOf(Timestamp);
     });
 
   it("is idempotent for repeated requests from the same member",
@@ -157,6 +187,15 @@ describe("requestTableReservationService integration", () => {
         .get();
 
       expect(snapshot.size).toBe(1);
+      expect(snapshot.docs[0]?.get("revision")).toBe(1);
+
+      const activitySnapshot = await db
+        .collection("memberActivityEvents")
+        .where("memberId", "==", "member-reservation-test")
+        .get();
+
+      expect(activitySnapshot.size).toBe(1);
+      expect(activitySnapshot.docs[0]?.get("action")).toBe("requested");
     });
 
   it("reopens a cancelled reservation instead of duplicating it",
@@ -190,6 +229,115 @@ describe("requestTableReservationService integration", () => {
         .get();
 
       expect(snapshot.data()?.status).toBe("pending");
+      expect(snapshot.data()?.revision).toBe(2);
+
+      const activitySnapshot = await db
+        .collection("memberActivityEvents")
+        .where("memberId", "==", "member-reservation-test")
+        .get();
+
+      expect(activitySnapshot.size).toBe(2);
+
+      expect(
+        activitySnapshot.docs.map((document) => document.get("action")),
+      ).toEqual(["requested", "requested"]);
+
+      expect(
+        activitySnapshot.docs
+          .map((document) => document.get("aggregateRevision"))
+          .sort((left, right) => left - right),
+      ).toEqual([1, 2]);
+    });
+
+  it("starts a legacy cancelled reservation at revision 1",
+    async () => {
+      const reservationId =
+        "table-reservation-test__member-reservation-test";
+
+      await db
+        .collection("tableReservations")
+        .doc(reservationId)
+        .set({
+          weeklyTableId: "table-reservation-test",
+          requester: {
+            type: "member",
+            memberId: "member-reservation-test",
+          },
+          status: "cancelled",
+          createdAt: Timestamp.now(),
+          updatedAt: Timestamp.now(),
+        });
+
+      const reopened = await requestTableReservationService(db, {
+        weeklyTableId: "table-reservation-test",
+        identity,
+      });
+
+      expect(reopened).toEqual({
+        reservationId,
+        status: "pending",
+        created: true,
+      });
+
+      const reservationSnapshot = await db
+        .collection("tableReservations")
+        .doc(reservationId)
+        .get();
+
+      expect(reservationSnapshot.get("revision")).toBe(1);
+
+      const activitySnapshot = await db
+        .collection("memberActivityEvents")
+        .where("memberId", "==", "member-reservation-test")
+        .get();
+
+      expect(activitySnapshot.size).toBe(1);
+      expect(
+        activitySnapshot.docs[0]?.get("aggregateRevision"),
+      ).toBe(1);
+    });
+
+  it("rejects an invalid existing aggregate revision without writes",
+    async () => {
+      const reservationId =
+        "table-reservation-test__member-reservation-test";
+
+      await db
+        .collection("tableReservations")
+        .doc(reservationId)
+        .set({
+          weeklyTableId: "table-reservation-test",
+          requester: {
+            type: "member",
+            memberId: "member-reservation-test",
+          },
+          status: "cancelled",
+          revision: 0,
+          createdAt: Timestamp.now(),
+          updatedAt: Timestamp.now(),
+        });
+
+      await expect(
+        requestTableReservationService(db, {
+          weeklyTableId: "table-reservation-test",
+          identity,
+        }),
+      ).rejects.toThrow("INVALID_AGGREGATE_REVISION");
+
+      const reservationSnapshot = await db
+        .collection("tableReservations")
+        .doc(reservationId)
+        .get();
+
+      expect(reservationSnapshot.get("status")).toBe("cancelled");
+      expect(reservationSnapshot.get("revision")).toBe(0);
+
+      const activitySnapshot = await db
+        .collection("memberActivityEvents")
+        .where("memberId", "==", "member-reservation-test")
+        .get();
+
+      expect(activitySnapshot.empty).toBe(true);
     });
 
   it("rejects requests for a paused weekly table", async () => {

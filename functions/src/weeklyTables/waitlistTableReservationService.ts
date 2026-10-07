@@ -1,6 +1,16 @@
 import {FieldValue, Firestore} from "firebase-admin/firestore";
 
 import {
+  nextAggregateRevision,
+} from "../memberActivity/aggregateRevision";
+import {
+  buildWeeklyTableActivityEvent,
+  buildWeeklyTableSubjectSnapshot,
+} from "../memberActivity/memberActivityEvent";
+import {
+  writeMemberActivityEvent,
+} from "../memberActivity/writeMemberActivityEvent";
+import {
   decideReservationWaitlist,
 } from "./waitlistTableReservation";
 
@@ -86,11 +96,72 @@ export async function waitlistTableReservationService(
       };
     }
 
+    const requester = reservation.requester;
+
+    if (
+      !requester ||
+      requester.type !== "member" ||
+      typeof requester.memberId !== "string" ||
+      !requester.memberId.trim() ||
+      typeof reservation.weeklyTableId !== "string" ||
+      !reservation.weeklyTableId.trim()
+    ) {
+      throw new Error("INVALID_RESERVATION");
+    }
+
+    const weeklyTableId = reservation.weeklyTableId.trim();
+    const weeklyTableRef = db
+      .collection("weeklyTables")
+      .doc(weeklyTableId);
+    const weeklyTableSnapshot = await transaction.get(weeklyTableRef);
+
+    if (!weeklyTableSnapshot.exists) {
+      throw new Error("WEEKLY_TABLE_NOT_FOUND");
+    }
+
+    const weeklyTable = weeklyTableSnapshot.data();
+
+    if (!weeklyTable) {
+      throw new Error("INVALID_WEEKLY_TABLE");
+    }
+
+    const subjectSnapshot = buildWeeklyTableSubjectSnapshot({
+      title: weeklyTable.title,
+      system: weeklyTable.system,
+      gameMasterName: weeklyTable.gameMasterName,
+      weekday: weeklyTable.weekday,
+      startsAt: weeklyTable.startsAt,
+      timeZone: weeklyTable.timeZone,
+      ...(weeklyTable.locationName !== undefined ?
+        {locationName: weeklyTable.locationName} :
+        {}),
+    });
+
+    const aggregateRevision = nextAggregateRevision(
+      reservation.revision,
+    );
+
     transaction.update(reservationRef, {
       status: "waitlisted",
+      revision: aggregateRevision,
       waitlistedAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     });
+
+    writeMemberActivityEvent(
+      db,
+      transaction,
+      buildWeeklyTableActivityEvent({
+        kind: "weekly-table-reservation",
+        action: "waitlisted",
+        memberId: requester.memberId,
+        weeklyTableId,
+        reservationId,
+        aggregateRevision,
+        actorUid: adminUid,
+        subjectSnapshot,
+      }),
+    );
 
     return {
       reservationId,

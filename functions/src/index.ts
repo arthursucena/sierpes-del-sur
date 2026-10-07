@@ -47,3 +47,7 @@ export {
 export {
   deleteMemberParticipation,
 } from "./memberParticipations/deleteMemberParticipationCallable";
+
+export {
+  getMemberLegajo,
+} from "./memberLegajo/getMemberLegajoCallable";

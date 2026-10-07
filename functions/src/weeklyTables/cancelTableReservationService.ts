@@ -1,6 +1,16 @@
 import {FieldValue, Firestore} from "firebase-admin/firestore";
 
 import {
+  nextAggregateRevision,
+} from "../memberActivity/aggregateRevision";
+import {
+  buildWeeklyTableActivityEvent,
+  buildWeeklyTableSubjectSnapshot,
+} from "../memberActivity/memberActivityEvent";
+import {
+  writeMemberActivityEvent,
+} from "../memberActivity/writeMemberActivityEvent";
+import {
   decideReservationCancellation,
 } from "./cancelTableReservation";
 
@@ -90,6 +100,18 @@ export async function cancelTableReservationService(
       throw new Error("INVALID_WEEKLY_TABLE");
     }
 
+    const subjectSnapshot = buildWeeklyTableSubjectSnapshot({
+      title: weeklyTable.title,
+      system: weeklyTable.system,
+      gameMasterName: weeklyTable.gameMasterName,
+      weekday: weeklyTable.weekday,
+      startsAt: weeklyTable.startsAt,
+      timeZone: weeklyTable.timeZone,
+      ...(weeklyTable.locationName !== undefined ?
+        {locationName: weeklyTable.locationName} :
+        {}),
+    });
+
     const confirmedCountValue = weeklyTable.confirmedCount;
     const confirmedCount =
       confirmedCountValue === undefined ? 0 : confirmedCountValue;
@@ -107,8 +129,24 @@ export async function cancelTableReservationService(
       };
     }
 
+    const requester = reservation.requester;
+
+    if (
+      !requester ||
+      requester.type !== "member" ||
+      typeof requester.memberId !== "string" ||
+      !requester.memberId.trim()
+    ) {
+      throw new Error("INVALID_RESERVATION");
+    }
+
+    const aggregateRevision = nextAggregateRevision(
+      reservation.revision,
+    );
+
     transaction.update(reservationRef, {
       status: "cancelled",
+      revision: aggregateRevision,
       cancelledAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     });
@@ -119,6 +157,21 @@ export async function cancelTableReservationService(
         updatedAt: FieldValue.serverTimestamp(),
       });
     }
+
+    writeMemberActivityEvent(
+      db,
+      transaction,
+      buildWeeklyTableActivityEvent({
+        kind: "weekly-table-reservation",
+        action: "cancelled",
+        memberId: requester.memberId,
+        weeklyTableId,
+        reservationId,
+        aggregateRevision,
+        actorUid: adminUid,
+        subjectSnapshot,
+      }),
+    );
 
     return {
       reservationId,

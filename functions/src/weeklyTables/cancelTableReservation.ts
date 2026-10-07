@@ -1,9 +1,14 @@
+import {
+  transitionReservationStatus,
+  type ReservationStatus,
+} from "./reservationStateMachine";
+
 export interface CancellableWeeklyTable {
   confirmedCount: number;
 }
 
 export interface CancellableReservation {
-  status: "pending" | "confirmed" | "waitlisted" | "cancelled";
+  status: ReservationStatus;
 }
 
 export type CancellationDecision =
@@ -35,7 +40,12 @@ export function decideReservationCancellation(
     throw new Error("INVALID_WEEKLY_TABLE_CONFIRMED_COUNT");
   }
 
-  if (reservation.status === "cancelled") {
+  const transition = transitionReservationStatus(
+    reservation.status,
+    "cancel",
+  );
+
+  if (!transition.changed) {
     return {
       action: "reuse",
       nextConfirmedCount: table.confirmedCount,
