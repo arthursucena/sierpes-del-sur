@@ -128,7 +128,7 @@ export function buildWeeklyTableAttendance(
     input.weeklyTableId,
     "INVALID_WEEKLY_TABLE_ID",
   );
-  const memberId = requireIdentifier(
+  const memberId = requireText(
     input.memberId,
     "INVALID_MEMBER_ID",
   );

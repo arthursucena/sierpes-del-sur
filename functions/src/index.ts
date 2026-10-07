@@ -45,6 +45,10 @@ export {
 } from "./weeklyTableAttendances/removeWeeklyTableAttendanceCallable";
 
 export {
+  listWeeklyTableSessionAttendances,
+} from "./weeklyTableAttendances/listWeeklyTableSessionAttendancesCallable";
+
+export {
   recordMemberParticipation,
 } from "./memberParticipations/recordMemberParticipationCallable";
 

@@ -11,9 +11,10 @@ import {
 } from "../weeklyTableSessions/weeklyTableSession";
 import {
   buildWeeklyTableAttendanceSessionSnapshot,
-  isWeeklyTableAttendanceSource,
-  type WeeklyTableAttendanceSource,
 } from "./weeklyTableAttendance";
+import {
+  parseWeeklyTableAttendanceState,
+} from "./weeklyTableAttendanceState";
 import {
   nextWeeklyTableAttendanceRevision,
 } from "./weeklyTableAttendanceRevision";
@@ -103,22 +104,20 @@ export async function removeWeeklyTableAttendanceService(
       throw new Error("WEEKLY_TABLE_ATTENDANCE_NOT_FOUND");
     }
 
-    const storedSessionId = attendanceSnapshot.get("sessionId");
-    const storedWeeklyTableId =
-      attendanceSnapshot.get("weeklyTableId");
-    const storedMemberId = attendanceSnapshot.get("memberId");
-    const storedSource = attendanceSnapshot.get("source");
+    const storedAttendance =
+      parseWeeklyTableAttendanceState(
+        attendanceSnapshot.data(),
+      );
 
     if (
-      storedSessionId !== session.id ||
-      storedWeeklyTableId !== session.weeklyTableId ||
-      storedMemberId !== memberId ||
-      !isWeeklyTableAttendanceSource(storedSource)
+      storedAttendance.sessionId !== session.id ||
+      storedAttendance.weeklyTableId !== session.weeklyTableId ||
+      storedAttendance.memberId !== memberId
     ) {
       throw new Error("INVALID_WEEKLY_TABLE_ATTENDANCE");
     }
 
-    const source: WeeklyTableAttendanceSource = storedSource;
+    const source = storedAttendance.source;
 
     const aggregateRevision =
       nextWeeklyTableAttendanceRevision(
