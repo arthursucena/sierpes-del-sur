@@ -1,6 +1,10 @@
 import {Firestore} from "firebase-admin/firestore";
 
 import {
+  readMemberActivityProjection,
+} from "../memberActivity/readMemberActivityProjection";
+
+import {
   defaultMemberProfileVisibility,
   type MemberProfile,
   normalizeMemberProfile,
@@ -10,6 +14,9 @@ import {
   type MemberProfileCanonicalIdentity,
   type VisibleMemberProfile,
 } from "./memberProfileProjection";
+import {
+  projectMemberSocialActivity,
+} from "./memberSocialActivityProjection";
 
 export interface GetMemberProfileServiceInput {
   uid: string;
@@ -131,5 +138,28 @@ export async function getMemberProfileService(
     }
   }
 
-  return projectVisibleMemberProfile(identity, profile);
+  const shouldReadSocialActivity =
+    profile.visibility.profile === "members" &&
+    (
+      profile.visibility.eventParticipations === "members" ||
+      profile.visibility.weeklyTableAttendances === "members"
+    );
+
+  if (!shouldReadSocialActivity) {
+    return projectVisibleMemberProfile(identity, profile);
+  }
+
+  const causalProjection = await readMemberActivityProjection(
+    db,
+    targetMemberId,
+  );
+
+  const socialActivity =
+    projectMemberSocialActivity(causalProjection);
+
+  return projectVisibleMemberProfile(
+    identity,
+    profile,
+    socialActivity,
+  );
 }

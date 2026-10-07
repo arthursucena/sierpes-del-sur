@@ -127,6 +127,28 @@ describe("handleGetMemberProfile", () => {
     });
   });
 
+  it("fails closed for inconsistent member activity", async () => {
+    const service = vi.fn(async () => {
+      throw new Error("INVALID_MEMBER_ACTIVITY_DATA");
+    });
+
+    await expect(
+      handleGetMemberProfile(
+        {
+          auth: {
+            uid: "caller-user",
+          },
+          data: {
+            memberId: "target-member",
+          },
+        } as never,
+        service,
+      ),
+    ).rejects.toMatchObject({
+      code: "internal",
+    });
+  });
+
   it("fails closed for inconsistent target data", async () => {
     const service = vi.fn(async () => {
       throw new Error("INVALID_MEMBER_PROFILE_DATA");

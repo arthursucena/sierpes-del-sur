@@ -118,4 +118,130 @@ describe("projectVisibleMemberProfile", () => {
     expect(result).not.toHaveProperty("status");
     expect(result).not.toHaveProperty("joinedAt");
   });
+  it("keeps social activity behind the profile master lock", () => {
+    const profile = profileWithVisibility({
+      profile: "private",
+      eventParticipations: "members",
+      weeklyTableAttendances: "members",
+    });
+
+    const result = projectVisibleMemberProfile(
+      identity,
+      profile,
+      {
+        eventParticipations: [
+          {
+            eventId: "event-1",
+            roles: ["player"],
+            event: {
+              title: "Evento",
+              startsAt: "20:00",
+              timeZone: "America/Argentina/Cordoba",
+            },
+          },
+        ],
+        weeklyTableAttendances: [
+          {
+            weeklyTableId: "table-1",
+            sessionId: "session-1",
+            session: {
+              localDate: "2026-10-09",
+              title: "Mesa",
+              system: "Dungeons & Dragons",
+              gameMasterName: "DM",
+              startsAt: "21:00",
+              timeZone: "America/Argentina/Cordoba",
+            },
+          },
+        ],
+      },
+    );
+
+    expect(result).not.toHaveProperty("eventParticipations");
+    expect(result).not.toHaveProperty("weeklyTableAttendances");
+  });
+
+  it("exposes event participations independently", () => {
+    const profile = profileWithVisibility({
+      eventParticipations: "members",
+      weeklyTableAttendances: "private",
+    });
+
+    const result = projectVisibleMemberProfile(
+      identity,
+      profile,
+      {
+        eventParticipations: [
+          {
+            eventId: "event-1",
+            roles: ["player"],
+            event: {
+              title: "Evento",
+              startsAt: "20:00",
+              timeZone: "America/Argentina/Cordoba",
+            },
+          },
+        ],
+        weeklyTableAttendances: [
+          {
+            weeklyTableId: "table-1",
+            sessionId: "session-1",
+            session: {
+              localDate: "2026-10-09",
+              title: "Mesa",
+              system: "Dungeons & Dragons",
+              gameMasterName: "DM",
+              startsAt: "21:00",
+              timeZone: "America/Argentina/Cordoba",
+            },
+          },
+        ],
+      },
+    );
+
+    expect(result.eventParticipations).toHaveLength(1);
+    expect(result).not.toHaveProperty("weeklyTableAttendances");
+  });
+
+  it("exposes weekly table attendances independently", () => {
+    const profile = profileWithVisibility({
+      eventParticipations: "private",
+      weeklyTableAttendances: "members",
+    });
+
+    const result = projectVisibleMemberProfile(
+      identity,
+      profile,
+      {
+        eventParticipations: [
+          {
+            eventId: "event-1",
+            roles: ["player"],
+            event: {
+              title: "Evento",
+              startsAt: "20:00",
+              timeZone: "America/Argentina/Cordoba",
+            },
+          },
+        ],
+        weeklyTableAttendances: [
+          {
+            weeklyTableId: "table-1",
+            sessionId: "session-1",
+            session: {
+              localDate: "2026-10-09",
+              title: "Mesa",
+              system: "Dungeons & Dragons",
+              gameMasterName: "DM",
+              startsAt: "21:00",
+              timeZone: "America/Argentina/Cordoba",
+            },
+          },
+        ],
+      },
+    );
+
+    expect(result).not.toHaveProperty("eventParticipations");
+    expect(result.weeklyTableAttendances).toHaveLength(1);
+  });
 });

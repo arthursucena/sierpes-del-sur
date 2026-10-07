@@ -1,3 +1,4 @@
+import {Timestamp} from "firebase-admin/firestore";
 import {describe, expect, it, vi} from "vitest";
 
 import {defaultMemberProfileVisibility} from
@@ -10,13 +11,22 @@ interface FakeDocument {
   data?: Record<string, unknown>;
 }
 
+interface FakeQueryDocument {
+  id: string;
+  data: Record<string, unknown>;
+}
+
 /**
  * Builds the Firestore subset required by profile-read tests.
  *
  * @param {Record<string, FakeDocument>} documents Fake documents by path.
+ * @param {FakeQueryDocument[]} activityDocuments Fake activity documents.
  * @return {object} Firestore test double.
  */
-function buildFirestore(documents: Record<string, FakeDocument>) {
+function buildFirestore(
+  documents: Record<string, FakeDocument>,
+  activityDocuments: FakeQueryDocument[] = [],
+) {
   const getDocument = (path: string) => {
     const document = documents[path];
 
@@ -27,13 +37,54 @@ function buildFirestore(documents: Record<string, FakeDocument>) {
     };
   };
 
-  return {
-    collection: vi.fn((collectionName: string) => ({
-      doc: vi.fn((documentId: string) => ({
-        get: vi.fn(async () =>
-          getDocument(`${collectionName}/${documentId}`)),
-      })),
+  const activityGet = vi.fn(async () => ({
+    docs: activityDocuments.map((document) => ({
+      id: document.id,
+      data: () => document.data,
     })),
+  }));
+
+  const activityWhere = vi.fn(
+    (
+      field: string,
+      operator: string,
+      value: unknown,
+    ) => {
+      if (
+        field !== "memberId" ||
+        operator !== "==" ||
+        typeof value !== "string"
+      ) {
+        throw new Error("UNEXPECTED_ACTIVITY_QUERY");
+      }
+
+      return {
+        get: activityGet,
+      };
+    },
+  );
+
+  const db = {
+    collection: vi.fn((collectionName: string) => {
+      if (collectionName === "memberActivityEvents") {
+        return {
+          where: activityWhere,
+        };
+      }
+
+      return {
+        doc: vi.fn((documentId: string) => ({
+          get: vi.fn(async () =>
+            getDocument(`${collectionName}/${documentId}`)),
+        })),
+      };
+    }),
+  };
+
+  return {
+    db,
+    activityWhere,
+    activityGet,
   };
 }
 
@@ -74,7 +125,7 @@ function canonicalDocuments(): Record<string, FakeDocument> {
 
 describe("getMemberProfileService", () => {
   it("returns default visible profile without creating data", async () => {
-    const db = buildFirestore(canonicalDocuments());
+    const {db} = buildFirestore(canonicalDocuments());
 
     const result = await getMemberProfileService(
       db as never,
@@ -94,7 +145,7 @@ describe("getMemberProfileService", () => {
   });
 
   it("applies target visibility to institutional fields", async () => {
-    const db = buildFirestore({
+    const {db} = buildFirestore({
       ...canonicalDocuments(),
       "memberProfiles/target-member": {
         exists: true,
@@ -133,7 +184,7 @@ describe("getMemberProfileService", () => {
   });
 
   it("returns only minimum identity when profile is private", async () => {
-    const db = buildFirestore({
+    const {db} = buildFirestore({
       ...canonicalDocuments(),
       "memberProfiles/target-member": {
         exists: true,
@@ -169,7 +220,7 @@ describe("getMemberProfileService", () => {
   });
 
   it("rejects caller accounts without member identity", async () => {
-    const db = buildFirestore({
+    const {db} = buildFirestore({
       "accounts/caller-user": {
         exists: true,
         data: {
@@ -190,7 +241,7 @@ describe("getMemberProfileService", () => {
   });
 
   it("rejects an orphaned caller member identity", async () => {
-    const db = buildFirestore({
+    const {db} = buildFirestore({
       "accounts/caller-user": {
         exists: true,
         data: {
@@ -218,7 +269,7 @@ describe("getMemberProfileService", () => {
     const documents = canonicalDocuments();
     delete documents["members/target-member"];
 
-    const db = buildFirestore(documents);
+    const {db} = buildFirestore(documents);
 
     await expect(
       getMemberProfileService(
@@ -232,7 +283,7 @@ describe("getMemberProfileService", () => {
   });
 
   it("fails closed when the stored social profile is malformed", async () => {
-    const db = buildFirestore({
+    const {db} = buildFirestore({
       ...canonicalDocuments(),
       "memberProfiles/target-member": {
         exists: true,
@@ -257,5 +308,230 @@ describe("getMemberProfileService", () => {
         },
       ),
     ).rejects.toThrow("INVALID_MEMBER_PROFILE_DATA");
+  });
+  it("does not read activity when social history is private", async () => {
+    const {db, activityWhere} = buildFirestore(
+      canonicalDocuments(),
+    );
+
+    await getMemberProfileService(
+      db as never,
+      {
+        uid: "caller-user",
+        memberId: "target-member",
+      },
+    );
+
+    expect(activityWhere).not.toHaveBeenCalled();
+  });
+
+  it("projects authorized event participations from causal facts", async () => {
+    const {db, activityWhere} = buildFirestore(
+      {
+        ...canonicalDocuments(),
+        "memberProfiles/target-member": {
+          exists: true,
+          data: {
+            publicName: "Target",
+            bio: "Perfil visible.",
+            favoriteSystems: ["Pathfinder"],
+            visibility: {
+              ...defaultMemberProfileVisibility,
+              eventParticipations: "members",
+            },
+          },
+        },
+      },
+      [
+        {
+          id: "activity-1",
+          data: {
+            memberId: "target-member",
+            kind: "event-participation",
+            action: "recorded",
+            occurredAt: Timestamp.fromDate(
+              new Date("2026-10-01T20:00:00.000Z"),
+            ),
+            actorUid: "admin-user",
+            eventId: "event-1",
+            participationId: "participation-1",
+            aggregateRevision: 1,
+            roles: ["player"],
+            subjectSnapshot: {
+              title: "Rosario Juega Rol",
+              startsAt: "18:00",
+              timeZone: "America/Argentina/Cordoba",
+              locationName: "Rosario",
+            },
+          },
+        },
+      ],
+    );
+
+    const result = await getMemberProfileService(
+      db as never,
+      {
+        uid: "caller-user",
+        memberId: "target-member",
+      },
+    );
+
+    expect(result.eventParticipations).toEqual([
+      {
+        eventId: "event-1",
+        roles: ["player"],
+        event: {
+          title: "Rosario Juega Rol",
+          startsAt: "18:00",
+          timeZone: "America/Argentina/Cordoba",
+          locationName: "Rosario",
+        },
+      },
+    ]);
+
+    expect(result).not.toHaveProperty("weeklyTableAttendances");
+
+    expect(activityWhere).toHaveBeenCalledWith(
+      "memberId",
+      "==",
+      "target-member",
+    );
+  });
+
+  it("projects authorized weekly table attendances", async () => {
+    const {db, activityWhere} = buildFirestore(
+      {
+        ...canonicalDocuments(),
+        "memberProfiles/target-member": {
+          exists: true,
+          data: {
+            publicName: "Target",
+            bio: "Perfil visible.",
+            favoriteSystems: ["Pathfinder"],
+            visibility: {
+              ...defaultMemberProfileVisibility,
+              weeklyTableAttendances: "members",
+            },
+          },
+        },
+      },
+      [
+        {
+          id: "attendance-recorded",
+          data: {
+            memberId: "target-member",
+            kind: "weekly-table-attendance",
+            action: "recorded",
+            occurredAt: Timestamp.fromDate(
+              new Date("2026-10-09T23:00:00.000Z"),
+            ),
+            actorUid: "admin-user",
+            weeklyTableId: "demo-dnd",
+            sessionId: "demo-dnd__2026-10-09",
+            aggregateRevision: 1,
+            source: "manual",
+            subjectSnapshot: {
+              localDate: "2026-10-09",
+              title: "Mesa semanal",
+              system: "D&D 5e",
+              gameMasterName: "Game Master",
+              startsAt: "21:00",
+              timeZone: "America/Argentina/Cordoba",
+              locationName: "Sierpes del Sur",
+            },
+          },
+        },
+      ],
+    );
+
+    const result = await getMemberProfileService(
+      db as never,
+      {
+        uid: "caller-user",
+        memberId: "target-member",
+      },
+    );
+
+    expect(result.weeklyTableAttendances).toEqual([
+      {
+        weeklyTableId: "demo-dnd",
+        sessionId: "demo-dnd__2026-10-09",
+        session: {
+          localDate: "2026-10-09",
+          title: "Mesa semanal",
+          system: "D&D 5e",
+          gameMasterName: "Game Master",
+          startsAt: "21:00",
+          timeZone: "America/Argentina/Cordoba",
+          locationName: "Sierpes del Sur",
+        },
+      },
+    ]);
+
+    expect(result).not.toHaveProperty("eventParticipations");
+
+    expect(
+      result.weeklyTableAttendances?.[0],
+    ).not.toHaveProperty("source");
+
+    expect(activityWhere).toHaveBeenCalledWith(
+      "memberId",
+      "==",
+      "target-member",
+    );
+  });
+
+  it("fails closed when required causal activity is inconsistent", async () => {
+    const {db} = buildFirestore(
+      {
+        ...canonicalDocuments(),
+        "memberProfiles/target-member": {
+          exists: true,
+          data: {
+            publicName: "Target",
+            bio: "",
+            favoriteSystems: [],
+            visibility: {
+              ...defaultMemberProfileVisibility,
+              eventParticipations: "members",
+            },
+          },
+        },
+      },
+      [
+        {
+          id: "event-revision-two",
+          data: {
+            memberId: "target-member",
+            kind: "event-participation",
+            action: "recorded",
+            occurredAt: Timestamp.fromDate(
+              new Date("2026-10-01T20:00:00.000Z"),
+            ),
+            actorUid: "admin-user",
+            eventId: "event-1",
+            participationId: "participation-1",
+            aggregateRevision: 2,
+            roles: ["player"],
+            subjectSnapshot: {
+              title: "Rosario Juega Rol",
+              startsAt: "18:00",
+              timeZone: "America/Argentina/Cordoba",
+              locationName: "Rosario",
+            },
+          },
+        },
+      ],
+    );
+
+    await expect(
+      getMemberProfileService(
+        db as never,
+        {
+          uid: "caller-user",
+          memberId: "target-member",
+        },
+      ),
+    ).rejects.toThrow("INVALID_MEMBER_ACTIVITY_DATA");
   });
 });

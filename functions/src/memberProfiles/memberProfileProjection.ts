@@ -1,4 +1,9 @@
 import {type MemberProfile} from "./memberProfile";
+import {
+  type MemberSocialActivityProjection,
+  type VisibleEventParticipation,
+  type VisibleWeeklyTableAttendance,
+} from "./memberSocialActivityProjection";
 
 export interface MemberProfileCanonicalIdentity {
   memberId: string;
@@ -17,6 +22,8 @@ export interface VisibleMemberProfile {
   email?: string;
   status?: "active" | "inactive";
   joinedAt?: string;
+  eventParticipations?: VisibleEventParticipation[];
+  weeklyTableAttendances?: VisibleWeeklyTableAttendance[];
 }
 
 /**
@@ -26,11 +33,13 @@ export interface VisibleMemberProfile {
  *
  * @param {MemberProfileCanonicalIdentity} identity Canonical member identity.
  * @param {MemberProfile} profile Member-controlled social profile.
+ * @param {MemberSocialActivityProjection} socialActivity Social activity.
  * @return {VisibleMemberProfile} Server-sanitized member profile.
  */
 export function projectVisibleMemberProfile(
   identity: MemberProfileCanonicalIdentity,
   profile: MemberProfile,
+  socialActivity?: MemberSocialActivityProjection,
 ): VisibleMemberProfile {
   const result: VisibleMemberProfile = {
     memberId: identity.memberId,
@@ -55,6 +64,29 @@ export function projectVisibleMemberProfile(
 
   if (profile.visibility.joinedAt === "members") {
     result.joinedAt = identity.joinedAt;
+  }
+
+  if (
+    socialActivity &&
+    profile.visibility.eventParticipations === "members"
+  ) {
+    result.eventParticipations =
+      socialActivity.eventParticipations.map((participation) => ({
+        ...participation,
+        roles: [...participation.roles],
+        event: {...participation.event},
+      }));
+  }
+
+  if (
+    socialActivity &&
+    profile.visibility.weeklyTableAttendances === "members"
+  ) {
+    result.weeklyTableAttendances =
+      socialActivity.weeklyTableAttendances.map((attendance) => ({
+        ...attendance,
+        session: {...attendance.session},
+      }));
   }
 
   return result;

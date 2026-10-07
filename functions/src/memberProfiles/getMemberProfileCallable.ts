@@ -82,6 +82,7 @@ export async function handleGetMemberProfile(
 
     case "INVALID_MEMBER_DATA":
     case "INVALID_MEMBER_PROFILE_DATA":
+    case "INVALID_MEMBER_ACTIVITY_DATA":
       throw new HttpsError(
         "internal",
         "El perfil solicitado contiene datos inconsistentes.",
