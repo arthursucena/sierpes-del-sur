@@ -1,15 +1,26 @@
 import { Navigate, Outlet } from 'react-router-dom';
 
 import { useAccount } from '../hooks/useAccount';
+import { useAuth } from '../hooks/useAuth';
+import { decideAdminRouteAccess } from '../utils/decideAdminRouteAccess';
 
 export function AdminRoute() {
-  const { account, loading, error } = useAccount();
+  const { user, loading: authLoading } = useAuth();
+  const { account, loading: accountLoading, error } = useAccount();
 
-  if (loading) {
+  const decision = decideAdminRouteAccess({
+    userUid: user?.uid ?? null,
+    authLoading,
+    account,
+    accountLoading,
+    error,
+  });
+
+  if (decision === 'loading') {
     return <main className="page-shell">Verificando permisos...</main>;
   }
 
-  if (error || !account || account.role !== 'admin') {
+  if (decision === 'redirect') {
     return <Navigate to="/mi-legajo" replace />;
   }
 
