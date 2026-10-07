@@ -37,6 +37,10 @@ export {
 } from "./weeklyTableSessions/createWeeklyTableSessionCallable";
 
 export {
+  listWeeklyTableSessions,
+} from "./weeklyTableSessions/listWeeklyTableSessionsCallable";
+
+export {
   recordWeeklyTableAttendance,
 } from "./weeklyTableAttendances/recordWeeklyTableAttendanceCallable";
 
