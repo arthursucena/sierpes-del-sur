@@ -4,7 +4,7 @@ Plataforma web para **Sierpes del Sur**, comunidad de juegos de rol de Rosario, 
 
 El proyecto reúne la presencia pública del club y sus herramientas de gestión: identidad e historia, eventos, mesas semanales, socios y sus legajos, reservas y otras necesidades de la comunidad.
 
-> Proyecto en desarrollo. La interfaz visual actual es provisoria: en esta etapa se priorizan la arquitectura, el modelo de dominio, la seguridad y los flujos principales.
+> Proyecto en desarrollo. La plataforma cuenta con módulos funcionales e interfaces en evolución. Continúan pendientes ajustes visuales, integraciones y validaciones antes de considerar el producto terminado.
 
 ## Estado actual
 
@@ -201,3 +201,11 @@ La configuración local no se versiona. `.env.example` documenta las variables n
 ## Alcance
 
 Sierpes del Sur se desarrolla de forma incremental. El repositorio representa el estado real del producto en construcción: las funcionalidades se incorporan cuando existe un caso de uso definido y una decisión de dominio suficientemente clara.
+
+## Seguimiento del desarrollo
+
+- [Historial de cambios](CHANGELOG.md)
+- [Estado y próximos pasos](docs/ROADMAP.md)
+- [Arquitectura técnica](docs/ARCHITECTURE.md)
+
+Las funcionalidades se distinguen entre implementadas, verificadas localmente y pendientes de validación. Un build exitoso no equivale a una prueba funcional ni a un despliegue.
