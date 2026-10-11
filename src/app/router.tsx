@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { createBrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, Navigate } from 'react-router-dom';
 import {
   AboutPage,
   AdminPage,
@@ -50,7 +50,8 @@ export const router = createBrowserRouter([
       { path: '/eventos/:slug', element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <EventDetailPage /> </Suspense> ) },
       { path: '/mesas', element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <WeeklyTablesPage /> </Suspense> ) },
       { path: '/biblioteca', element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <LibraryPage /> </Suspense> ) },
-      { path: '/merch', element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <MerchandisePage /> </Suspense> ) },
+      { path: '/merch', element: <Navigate to="/tienda" replace /> },
+      { path: '/tienda', element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <MerchandisePage /> </Suspense> ) },
       {
         element: <ProtectedRoute />,
         children: [

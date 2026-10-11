@@ -496,3 +496,205 @@
 .library-pdf-upload button {
   justify-self: start;
 }
+
+
+/* Formulario de eventos: estilos aislados de otros módulos. */
+.sierpes-event-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 24px;
+  width: 100%;
+  padding: 24px 0;
+}
+
+.sierpes-event-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sierpes-event-form__field label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.sierpes-event-form__field input,
+.sierpes-event-form__field textarea,
+.sierpes-event-form__field select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.sierpes-event-form__field textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+.sierpes-event-form__field:has(#event-summary),
+.sierpes-event-form__field:has(#event-description),
+.sierpes-event-form__field:has(#event-cover),
+.sierpes-event-form__field:has(#event-status),
+.sierpes-event-form__checkbox,
+.sierpes-event-form__actions,
+.sierpes-event-form > .form-error {
+  grid-column: 1 / -1;
+}
+
+.sierpes-event-form__checkbox {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.sierpes-event-form__checkbox input {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  margin: 0;
+}
+
+.sierpes-event-form__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(128, 128, 128, 0.2);
+}
+
+@media (max-width: 720px) {
+  .sierpes-event-form {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding: 18px 0;
+  }
+}
+
+
+/* Editor de eventos: ventana independiente de la tabla. */
+.sierpes-event-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 19, 23, 0.58);
+  backdrop-filter: blur(5px);
+}
+
+.sierpes-event-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(880px, 100%);
+  max-height: min(85vh, 900px);
+  overflow: hidden;
+  background: #fff;
+  color: #1b1d20;
+  border: 1px solid rgba(0, 0, 0, 0.09);
+  border-radius: 18px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.22);
+}
+
+.sierpes-event-modal__header {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 20px 28px;
+  border-bottom: 1px solid #e9e9ec;
+}
+
+.sierpes-event-modal__eyebrow {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #72767e;
+}
+
+.sierpes-event-modal__header h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  letter-spacing: -0.025em;
+}
+
+.sierpes-event-modal__close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid #e5e5e8;
+  border-radius: 10px;
+  background: #fff;
+  color: #555;
+  font-size: 1.6rem;
+  cursor: pointer;
+}
+
+.sierpes-event-modal__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 28px;
+}
+
+.sierpes-event-modal .sierpes-event-form {
+  gap: 14px 20px;
+  padding: 20px 0 0;
+}
+
+.sierpes-event-modal .sierpes-event-form__field {
+  gap: 5px;
+}
+
+.sierpes-event-modal .sierpes-event-form__field textarea {
+  min-height: 65px;
+}
+
+.sierpes-event-modal .sierpes-event-form__actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  justify-content: flex-end;
+  margin: 8px -28px 0;
+  padding: 15px 28px;
+  background: #fff;
+  border-top: 1px solid #e9e9ec;
+}
+
+@media (max-width: 720px) {
+  .sierpes-event-modal-backdrop {
+    padding: 8px;
+  }
+
+  .sierpes-event-modal {
+    max-height: 94dvh;
+    border-radius: 14px;
+  }
+
+  .sierpes-event-modal__header {
+    padding: 16px 18px;
+  }
+
+  .sierpes-event-modal__body {
+    padding: 0 18px;
+  }
+
+  .sierpes-event-modal .sierpes-event-form__actions {
+    margin-right: -18px;
+    margin-left: -18px;
+    padding: 14px 18px;
+  }
+}

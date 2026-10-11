@@ -1,0 +1,95 @@
+
+/* Sierpes del Sur — Brasa viva en navegación */
+
+.site-header nav .fire-nav-link {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 15px;
+  border-radius: 999px;
+  text-decoration: none;
+  transition: color 220ms ease, background-color 220ms ease;
+}
+
+.site-header nav .fire-nav-label {
+  position: relative;
+  z-index: 2;
+}
+
+.site-header nav .fire-nav-link.is-active {
+  color: #29231c;
+  background: rgba(173, 94, 37, 0.045);
+}
+
+/* Anillo fino, visible incluso sin animación */
+
+.site-header nav .fire-nav-link.is-active::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--fire-angle, 0deg),
+    #8c4a2a 0deg,
+    #bd6a36 80deg,
+    #e7a45e 155deg,
+    #fff0b8 177deg,
+    #e58a40 195deg,
+    #a35330 255deg,
+    #8c4a2a 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  animation: sierpes-fire-rotation 7s linear infinite;
+}
+
+/* Halo discreto de calor */
+
+.site-header nav .fire-nav-link.is-active::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  box-shadow:
+    0 0 8px rgba(203, 104, 38, 0.14),
+    0 0 15px rgba(193, 83, 31, 0.06);
+  pointer-events: none;
+  animation: sierpes-ember-breathe 4s ease-in-out infinite;
+}
+
+@property --fire-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes sierpes-fire-rotation {
+  to {
+    --fire-angle: 360deg;
+  }
+}
+
+@keyframes sierpes-ember-breathe {
+  0%, 100% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-header nav .fire-nav-link,
+  .site-header nav .fire-nav-link::before,
+  .site-header nav .fire-nav-link::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

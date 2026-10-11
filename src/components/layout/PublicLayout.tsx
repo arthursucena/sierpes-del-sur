@@ -1,3 +1,4 @@
+import '../../styles/navigation-fire.css';
 import { NavLink, Outlet } from 'react-router-dom';
 
 import { useAccount } from '../../features/auth/hooks/useAccount';
@@ -10,7 +11,7 @@ const navigation = [
   { to: '/eventos', label: 'Eventos' },
   { to: '/mesas', label: 'Mesas' },
   { to: '/biblioteca', label: 'Biblioteca' },
-  { to: '/merch', label: 'Merch' },
+  { to: '/tienda', label: 'Tienda' },
 ];
 
 export function PublicLayout() {
@@ -35,8 +36,14 @@ export function PublicLayout() {
 
         <nav aria-label="Navegación principal">
           {navigation.map((item) => (
-            <NavLink key={item.to} to={item.to}>
-              {item.label}
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) =>
+                isActive ? 'fire-nav-link is-active' : 'fire-nav-link'
+              }
+            >
+              <span className="fire-nav-label">{item.label}</span>
             </NavLink>
           ))}
         </nav>

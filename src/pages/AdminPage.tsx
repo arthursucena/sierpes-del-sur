@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useAccount } from '../features/auth/hooks/useAccount';
 import { EventAdminSection } from '../features/events/components/EventAdminSection';
 import { LibraryAdminPanel } from '../features/library/components/LibraryAdminPanel';
+import { MerchProductAdminPanel } from '../features/merchandise/components/MerchProductAdminPanel';
 import { MemberForm } from '../features/members/components/MemberForm';
 import { MemberLegajoPanel } from '../features/members/components/MemberLegajoPanel';
 import { getMembers } from '../features/members/services/memberService';
@@ -85,7 +86,7 @@ export function AdminPage() {
           ['mesas', 'Mesas'],
           ['biblioteca', 'Biblioteca'],
           ['eventos', 'Eventos'],
-          ['merch', 'Merch'],
+          ['merch', 'Tienda'],
         ] as const).map(([id, label]) => (
           <button
             key={id}
@@ -192,10 +193,9 @@ export function AdminPage() {
       </div>
 
       {activeSection === 'merch' && (
-        <section className="admin-workspace-section admin-workspace-placeholder">
-          <h2>Merchandising</h2>
-          <p>La administración del catálogo de productos estará disponible próximamente.</p>
-        </section>
+        <div className="admin-workspace-section">
+          <MerchProductAdminPanel />
+        </div>
       )}
       </div>
     </main>
