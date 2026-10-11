@@ -117,7 +117,61 @@ service cloud.firestore {
           || request.resource.data.coverImageUrl is string
         );
 
-      allow update, delete: if false;
+      allow update: if isAdmin()
+        && request.resource.data.slug == resource.data.slug
+        && request.resource.data.keys().hasOnly([
+          'title',
+          'slug',
+          'summary',
+          'description',
+          'startsAt',
+          'endsAt',
+          'timeZone',
+          'locationName',
+          'address',
+          'coverImageUrl',
+          'status',
+          'isFlagship'
+        ])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.slug is string
+        && request.resource.data.slug.size() > 0
+        && request.resource.data.summary is string
+        && request.resource.data.summary.size() > 0
+        && request.resource.data.startsAt is string
+        && request.resource.data.startsAt.size() > 0
+        && request.resource.data.timeZone is string
+        && request.resource.data.timeZone.size() > 0
+        && request.resource.data.status in [
+          'draft',
+          'published',
+          'cancelled',
+          'completed'
+        ]
+        && request.resource.data.isFlagship is bool
+        && (
+          !request.resource.data.keys().hasAny(['description'])
+          || request.resource.data.description is string
+        )
+        && (
+          !request.resource.data.keys().hasAny(['endsAt'])
+          || request.resource.data.endsAt is string
+        )
+        && (
+          !request.resource.data.keys().hasAny(['locationName'])
+          || request.resource.data.locationName is string
+        )
+        && (
+          !request.resource.data.keys().hasAny(['address'])
+          || request.resource.data.address is string
+        )
+        && (
+          !request.resource.data.keys().hasAny(['coverImageUrl'])
+          || request.resource.data.coverImageUrl is string
+        );
+
+      allow delete: if false;
     }
 
     // Public catalog metadata only. Never store private PDF URLs here.
@@ -185,7 +239,115 @@ service cloud.firestore {
     // Merchandise catalog. Only trusted server operations may write.
     match /merchProducts/{productId} {
       allow get, list: if resource.data.status == 'published' || isAdmin();
-      allow create, update, delete: if false;
+
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasAll([
+          'slug', 'name', 'description', 'category',
+          'imageUrls', 'status', 'featured', 'variants',
+          'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'slug', 'name', 'description', 'category',
+          'imageUrls', 'status', 'featured', 'variants',
+          'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.slug is string
+        && request.resource.data.slug.size() > 0
+        && request.resource.data.slug.size() <= 120
+        && request.resource.data.slug.matches('^[a-z0-9]+(-[a-z0-9]+)*$')
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 160
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 5000
+        && request.resource.data.category is string
+        && request.resource.data.category.size() > 0
+        && request.resource.data.category.size() <= 100
+        && request.resource.data.status in ['draft', 'published', 'archived']
+        && request.resource.data.featured is bool
+        && request.resource.data.imageUrls is list
+        && request.resource.data.imageUrls.size() <= 1
+        && (
+          request.resource.data.imageUrls.size() == 0
+          || (
+            request.resource.data.imageUrls[0] is string
+            && request.resource.data.imageUrls[0].size() <= 2000
+            && request.resource.data.imageUrls[0].matches('^https://[^/]+/?.*$')
+          )
+        )
+        && request.resource.data.variants is list
+        && request.resource.data.variants.size() == 1
+        && request.resource.data.variants[0] is map
+        && request.resource.data.variants[0].keys().hasAll([
+          'id', 'label', 'priceARS', 'stock', 'active'
+        ])
+        && request.resource.data.variants[0].keys().hasOnly([
+          'id', 'label', 'sku', 'priceARS', 'stock', 'active'
+        ])
+        && request.resource.data.variants[0].id is string
+        && request.resource.data.variants[0].id.size() > 0
+        && request.resource.data.variants[0].id.size() <= 80
+        && request.resource.data.variants[0].label is string
+        && request.resource.data.variants[0].label.size() > 0
+        && request.resource.data.variants[0].label.size() <= 120
+        && (
+          !request.resource.data.variants[0].keys().hasAny(['sku'])
+          || (
+            request.resource.data.variants[0].sku is string
+            && request.resource.data.variants[0].sku.size() <= 100
+          )
+        )
+        && request.resource.data.variants[0].priceARS is int
+        && request.resource.data.variants[0].priceARS >= 0
+        && request.resource.data.variants[0].stock is int
+        && request.resource.data.variants[0].stock >= 0
+        && request.resource.data.variants[0].active is bool
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly([
+            'name', 'description', 'category', 'imageUrls',
+            'variants', 'status', 'updatedAt'
+          ])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 160
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 5000
+        && request.resource.data.category is string
+        && request.resource.data.category.size() > 0
+        && request.resource.data.category.size() <= 100
+        && request.resource.data.imageUrls is list
+        && request.resource.data.imageUrls.size() <= 1
+        && (
+          request.resource.data.imageUrls.size() == 0
+          || (
+            request.resource.data.imageUrls[0] is string
+            && request.resource.data.imageUrls[0].size() <= 2000
+            && request.resource.data.imageUrls[0].matches('^https://[^/]+/?.*$')
+          )
+        )
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.status in [
+          'draft', 'published', 'archived'
+        ]
+        && request.resource.data.variants is list
+        && request.resource.data.variants.size() == 1
+        && resource.data.variants.size() == 1
+        && request.resource.data.variants[0] is map
+        && request.resource.data.variants[0].keys()
+          == resource.data.variants[0].keys()
+        && request.resource.data.variants[0].diff(
+          resource.data.variants[0]
+        ).affectedKeys().hasOnly(['priceARS', 'stock'])
+        && request.resource.data.variants[0].priceARS is int
+        && request.resource.data.variants[0].priceARS >= 0
+        && request.resource.data.variants[0].stock is int
+        && request.resource.data.variants[0].stock >= 0;
+
+      allow delete: if false;
     }
 
     match /{document=**} {

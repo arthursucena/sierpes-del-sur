@@ -6,7 +6,7 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { collection, doc, getDoc, getDocs, query, setDoc, where } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, query, setDoc, updateDoc, deleteDoc, where } from 'firebase/firestore';
 import { afterAll, afterEach, beforeAll, describe, test } from 'vitest';
 
 const PROJECT_ID = 'sierpes-del-sur-rules-test';
@@ -74,6 +74,7 @@ async function seedData() {
     await setDoc(doc(db, 'events', 'draft-event'), {
       title: 'Evento borrador',
       slug: 'evento-borrador',
+      timeZone: 'America/Argentina/Cordoba',
       summary: 'Un evento que todavía no es público.',
       startsAt: '2026-11-10T18:00',
       status: 'draft',
@@ -410,6 +411,82 @@ describe('Firestore security rules', () => {
         isFlagship: false,
       }),
     );
+  });
+
+
+  test('an admin can update an existing event', async () => {
+    await seedData();
+    const db = testEnvironment
+      .authenticatedContext('arthur-uid', { email_verified: true })
+      .firestore();
+
+    await assertSucceeds(
+      updateDoc(doc(db, 'events', 'draft-event'), {
+        title: 'Evento actualizado',
+        summary: 'Información revisada.',
+      }),
+    );
+  });
+
+  test('an admin can publish an existing event', async () => {
+    await seedData();
+    const db = testEnvironment
+      .authenticatedContext('arthur-uid', { email_verified: true })
+      .firestore();
+
+    await assertSucceeds(
+      updateDoc(doc(db, 'events', 'draft-event'), {
+        status: 'published',
+      }),
+    );
+  });
+
+  test('an admin cannot change an event slug', async () => {
+    await seedData();
+    const db = testEnvironment
+      .authenticatedContext('arthur-uid', { email_verified: true })
+      .firestore();
+
+    await assertFails(
+      updateDoc(doc(db, 'events', 'draft-event'), {
+        slug: 'otro-identificador',
+      }),
+    );
+  });
+
+  test('an admin cannot invalidate required event fields', async () => {
+    await seedData();
+    const db = testEnvironment
+      .authenticatedContext('arthur-uid', { email_verified: true })
+      .firestore();
+
+    await assertFails(
+      updateDoc(doc(db, 'events', 'draft-event'), {
+        title: '',
+      }),
+    );
+  });
+
+  test('a regular member cannot update an event', async () => {
+    await seedData();
+    const db = testEnvironment
+      .authenticatedContext('other-uid', { email_verified: true })
+      .firestore();
+
+    await assertFails(
+      updateDoc(doc(db, 'events', 'draft-event'), {
+        title: 'Modificación no autorizada',
+      }),
+    );
+  });
+
+  test('an admin cannot delete an event', async () => {
+    await seedData();
+    const db = testEnvironment
+      .authenticatedContext('arthur-uid', { email_verified: true })
+      .firestore();
+
+    await assertFails(deleteDoc(doc(db, 'events', 'draft-event')));
   });
 
   test('an admin can list table reservations', async () => {
