@@ -1,0 +1,624 @@
+/* Sierpes del Sur — Tienda */
+
+.tienda-page {
+  min-height: 100vh;
+  background: #f3f0e9;
+  color: #19201c;
+}
+
+.tienda-hero {
+  padding: clamp(85px, 10vw, 145px) clamp(28px, 7vw, 120px);
+  background: #18231c;
+  color: #f4f0e7;
+}
+
+.tienda-kicker,
+.tienda-eyebrow,
+.tienda-category,
+.tienda-featured {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .17em;
+}
+
+.tienda-kicker {
+  margin: 0 0 35px;
+  color: #d6bf9c;
+}
+
+.tienda-hero h1 {
+  max-width: 1100px;
+  margin: 0;
+  font-size: clamp(48px, 7vw, 105px);
+  line-height: 1.07;
+  font-weight: 600;
+  letter-spacing: -.065em;
+}
+
+.tienda-hero h1 em {
+  color: #e1c8a5;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+}
+
+.tienda-hero-description {
+  max-width: 570px;
+  margin: 35px 0 0;
+  color: #c8cec4;
+  font-size: clamp(17px, 1.5vw, 20px);
+  line-height: 1.75;
+}
+
+.tienda-content {
+  padding: clamp(75px, 9vw, 125px) clamp(28px, 7vw, 120px);
+}
+
+.tienda-section-header {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 42px;
+}
+
+.tienda-eyebrow,
+.tienda-category {
+  color: #627264;
+}
+
+.tienda-section-header h2 {
+  margin: 16px 0 0;
+  font-size: clamp(38px, 4.8vw, 70px);
+  letter-spacing: -.055em;
+  line-height: 1.12;
+}
+
+.tienda-count {
+  color: #627264;
+  white-space: nowrap;
+}
+
+.tienda-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 36px;
+}
+
+.tienda-filters button {
+  padding: 12px 20px;
+  border: 1px solid #cdd2c8;
+  background: transparent;
+  color: #344037;
+  cursor: pointer;
+  font: inherit;
+}
+
+.tienda-filters button.active {
+  background: #18231c;
+  border-color: #18231c;
+  color: #fff;
+}
+
+.tienda-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+}
+
+.tienda-card {
+  min-width: 0;
+  background: #fffefa;
+  border: 1px solid #dddcd2;
+}
+
+.tienda-card-image {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: #dce0d7;
+}
+
+.tienda-card-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform .4s ease;
+}
+
+.tienda-card:hover .tienda-card-image img {
+  transform: scale(1.035);
+}
+
+.tienda-image-placeholder {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: #627264;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .2em;
+}
+
+.tienda-featured {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  padding: 10px 13px;
+  background: #f4f0e7;
+  color: #19201c;
+}
+
+.tienda-card-content {
+  padding: clamp(24px, 3vw, 36px);
+}
+
+.tienda-category {
+  margin: 0 0 15px;
+  text-transform: uppercase;
+}
+
+.tienda-card h2 {
+  margin: 0;
+  font-size: clamp(25px, 2.6vw, 35px);
+  line-height: 1.15;
+  letter-spacing: -.045em;
+}
+
+.tienda-description {
+  color: #606b61;
+  font-size: 15px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.tienda-card-bottom {
+  margin-top: 28px;
+  padding-top: 23px;
+  border-top: 1px solid #dce0d7;
+}
+
+.tienda-price {
+  margin: 0 0 20px;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -.035em;
+}
+
+.tienda-variant-label {
+  display: grid;
+  gap: 9px;
+  color: #606b61;
+  font-size: 13px;
+}
+
+.tienda-variant-label select {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid #cdd2c8;
+  border-radius: 0;
+  background: #fffefa;
+  color: #19201c;
+  font: inherit;
+  font-size: 15px;
+}
+
+.tienda-stock,
+.tienda-sold-out {
+  margin: 16px 0 0;
+  color: #627264;
+  font-size: 13px;
+}
+
+.tienda-sold-out {
+  color: #965a4d;
+}
+
+.tienda-message {
+  padding: 35px 0;
+  color: #606b61;
+  font-size: 18px;
+}
+
+.tienda-empty {
+  padding: clamp(45px, 7vw, 95px);
+  border: 1px solid #dddcd2;
+  background: #fffefa;
+  text-align: center;
+}
+
+.tienda-empty h3 {
+  margin: 18px 0;
+  font-size: clamp(28px, 4vw, 48px);
+  letter-spacing: -.045em;
+}
+
+.tienda-empty > p:last-child {
+  color: #606b61;
+  line-height: 1.7;
+}
+
+@media (max-width: 1000px) {
+  .tienda-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .tienda-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tienda-section-header {
+    align-items: start;
+    flex-direction: column;
+  }
+
+  .tienda-hero {
+    padding-top: 85px;
+    padding-bottom: 85px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tienda-card-image img {
+    transition: none;
+  }
+}
+
+
+/* Tienda — catálogo compacto v1 */
+
+.tienda-content {
+  width: min(100%, 1440px);
+  margin-inline: auto;
+  padding: clamp(36px, 5vw, 64px) clamp(20px, 4vw, 64px);
+}
+
+.tienda-section-header {
+  align-items: end;
+  margin-bottom: 28px;
+}
+
+.tienda-section-header h2 {
+  margin-top: 8px;
+  font-size: clamp(30px, 3.2vw, 46px);
+  line-height: 1.1;
+}
+
+.tienda-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.tienda-card {
+  width: 100%;
+  min-width: 0;
+  max-width: 340px;
+  border-radius: 12px;
+  overflow: hidden;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.tienda-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 32px rgb(20 30 23 / 8%);
+}
+
+.tienda-card-image {
+  aspect-ratio: 1 / 1;
+}
+
+.tienda-image-placeholder {
+  font-size: 10px;
+  letter-spacing: .13em;
+}
+
+.tienda-card-content {
+  padding: 18px 19px 20px;
+}
+
+.tienda-category {
+  margin-bottom: 9px;
+  font-size: 10px;
+}
+
+.tienda-card h2 {
+  font-size: clamp(19px, 1.6vw, 23px);
+  line-height: 1.2;
+  letter-spacing: -.035em;
+}
+
+.tienda-description {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.tienda-card-bottom {
+  margin-top: 16px;
+  padding-top: 15px;
+}
+
+.tienda-price {
+  margin-bottom: 12px;
+  font-size: 21px;
+}
+
+.tienda-variant-label {
+  gap: 6px;
+  font-size: 12px;
+}
+
+.tienda-variant-label select {
+  min-height: 38px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  font-size: 13px;
+}
+
+.tienda-stock,
+.tienda-sold-out {
+  margin-top: 10px;
+  font-size: 12px;
+}
+
+.tienda-featured {
+  top: 12px;
+  left: 12px;
+  padding: 7px 9px;
+  font-size: 9px;
+  border-radius: 5px;
+}
+
+@media (max-width: 1100px) {
+  .tienda-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 800px) {
+  .tienda-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .tienda-card-content {
+    padding: 15px;
+  }
+}
+
+@media (max-width: 480px) {
+  .tienda-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tienda-card {
+    max-width: 390px;
+    margin-inline: auto;
+  }
+
+  .tienda-section-header {
+    gap: 8px;
+    margin-bottom: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tienda-card {
+    transition: none;
+  }
+
+  .tienda-card:hover {
+    transform: none;
+  }
+}
+
+
+/* Tienda — carrito v1 */
+.tienda-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.tienda-cart-trigger,
+.tienda-add-button,
+.tienda-cart-continue {
+  border: 1px solid #25382e;
+  border-radius: 9px;
+  background: #25382e;
+  color: #fff;
+  padding: 11px 17px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tienda-cart-trigger span {
+  display: inline-grid;
+  place-items: center;
+  margin-left: 8px;
+  min-width: 23px;
+  height: 23px;
+  padding: 0 5px;
+  border-radius: 50%;
+  background: #fff;
+  color: #25382e;
+}
+.tienda-add-button {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+}
+.tienda-cart-trigger:hover,
+.tienda-add-button:hover,
+.tienda-cart-continue:hover {
+  background: #344b3d;
+}
+.tienda-cart-feedback {
+  font-size: 12px;
+  margin-top: 9px;
+  color: #375944;
+}
+.tienda-cart-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+}
+.tienda-cart-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  background: rgb(10 20 14 / 45%);
+  cursor: pointer;
+}
+.tienda-cart-drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(100%, 430px);
+  background: #f7f6f2;
+  color: #19221d;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: -15px 0 50px rgb(0 0 0 / 12%);
+  overflow-y: auto;
+}
+.tienda-cart-top,
+.tienda-cart-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.tienda-cart-top h2 {
+  margin: 8px 0 0;
+  font-size: 30px;
+}
+.tienda-cart-close {
+  border: 0;
+  background: transparent;
+  font-size: 32px;
+  cursor: pointer;
+}
+.tienda-cart-empty {
+  padding: 60px 0;
+  text-align: center;
+}
+.tienda-cart-empty button,
+.tienda-cart-remove {
+  border: 0;
+  background: transparent;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+.tienda-cart-items {
+  flex: 1;
+  margin-top: 28px;
+}
+.tienda-cart-line {
+  border-top: 1px solid #dedfd9;
+  padding: 20px 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+}
+.tienda-cart-line p {
+  margin: 6px 0;
+  color: #67746a;
+  font-size: 13px;
+}
+.tienda-cart-line span {
+  font-weight: 600;
+}
+.tienda-cart-quantity {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: 12px;
+}
+.tienda-cart-quantity button {
+  width: 32px;
+  height: 32px;
+  border: 1px solid #c9cec7;
+  border-radius: 7px;
+  background: #fff;
+  cursor: pointer;
+}
+.tienda-cart-quantity button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+.tienda-cart-remove {
+  grid-column: 1 / -1;
+  justify-self: start;
+  color: #68756a;
+  font-size: 12px;
+  padding: 0;
+}
+.tienda-cart-footer {
+  border-top: 1px solid #dedfd9;
+  padding-top: 20px;
+}
+.tienda-cart-total {
+  font-size: 20px;
+}
+.tienda-cart-footer p {
+  font-size: 12px;
+  color: #67746a;
+}
+.tienda-cart-continue {
+  width: 100%;
+  margin-top: 12px;
+}
+@media (max-width: 480px) {
+  .tienda-cart-drawer { padding: 20px; }
+  .tienda-header-actions { gap: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tienda-cart-trigger,
+  .tienda-add-button { transition: none; }
+}
+
+
+/* Tienda — WhatsApp checkout */
+.tienda-cart-checkout {
+  width: 100%;
+  min-height: 48px;
+  padding: 13px 18px;
+  border: 1px solid #1f4936;
+  border-radius: 12px;
+  background: #1f4936;
+  color: #fff;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 180ms ease, transform 180ms ease;
+}
+
+.tienda-cart-checkout:hover {
+  background: #173a2b;
+}
+
+.tienda-cart-checkout:active {
+  transform: scale(0.99);
+}
+
+.tienda-cart-checkout:focus-visible {
+  outline: 3px solid #9dbba7;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tienda-cart-checkout {
+    transition: none;
+  }
+}
