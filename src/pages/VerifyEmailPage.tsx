@@ -27,7 +27,7 @@ export function VerifyEmailPage() {
   }
 
   if (user.emailVerified) {
-    return <Navigate to="/mi-legajo" replace />;
+    return <Navigate to="/mi-perfil" replace />;
   }
 
   async function handleSendVerification() {
@@ -56,7 +56,7 @@ export function VerifyEmailPage() {
       const currentUser = await refreshCurrentUser();
 
       if (currentUser.emailVerified) {
-        navigate('/mi-legajo', { replace: true });
+        navigate('/mi-perfil', { replace: true });
         return;
       }
 

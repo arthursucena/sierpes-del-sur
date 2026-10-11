@@ -1,4 +1,6 @@
+@import './weekly-tables.css';
 @import './admin.css';
+@import './member.css';
 
 *,
 *::before,
@@ -119,4 +121,22 @@ h1 {
 
 .form-error {
   margin: 0;
+}
+
+
+/* Sierpes — official brand identity */
+.site-header .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.site-header .brand-logo {
+  width: 33px;
+  height: 38px;
+  object-fit: contain;
+  flex-shrink: 0;
 }

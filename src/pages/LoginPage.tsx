@@ -19,7 +19,7 @@ function getDefaultDestination(
   }
 
   if (role === 'member') {
-    return '/mi-legajo';
+    return '/mi-perfil';
   }
 
   return '/';

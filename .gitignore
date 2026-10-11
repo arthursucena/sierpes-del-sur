@@ -42,3 +42,7 @@ ui-debug.log
 *.backup-*
 .firebase-emulator-backup*/
 ....
+
+# Local avatar development backups
+/.avatar-frontend-backups/
+/.avatar-security-backups/

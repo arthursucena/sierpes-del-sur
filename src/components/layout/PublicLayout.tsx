@@ -9,6 +9,7 @@ const navigation = [
   { to: '/rosario-juega-rol', label: 'Rosario Juega Rol' },
   { to: '/eventos', label: 'Eventos' },
   { to: '/mesas', label: 'Mesas' },
+  { to: '/biblioteca', label: 'Biblioteca' },
   { to: '/merch', label: 'Merch' },
 ];
 
@@ -22,7 +23,14 @@ export function PublicLayout() {
     <>
       <header className="site-header">
         <NavLink className="brand" to="/">
-          Sierpes del Sur
+          <img
+            className="brand-logo"
+            src="/images/sierpes-logo-oficial.png"
+            alt=""
+            width="33"
+            height="38"
+          />
+          <span>Sierpes del Sur</span>
         </NavLink>
 
         <nav aria-label="Navegación principal">
@@ -34,15 +42,20 @@ export function PublicLayout() {
         </nav>
 
         {!sessionLoading &&
-          (account?.role === 'admin' ? (
+          (user ? (
             <div className="session-actions">
-              <NavLink to="/admin">Administración</NavLink>
+              {account?.memberId ? (
+                <NavLink to="/mi-perfil">Mi perfil</NavLink>
+              ) : null}
+
+              {account?.role === 'admin' ? (
+                <NavLink to="/admin">Administración</NavLink>
+              ) : null}
+
               <button type="button" onClick={() => void signOutCurrentUser()}>
                 Cerrar sesión
               </button>
             </div>
-          ) : user ? (
-            <NavLink to="/mi-legajo">Mi legajo</NavLink>
           ) : (
             <NavLink to="/ingresar">Ingresar</NavLink>
           ))}

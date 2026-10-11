@@ -1,4 +1,4 @@
-import {initializeApp} from "firebase-admin/app";
+import {deleteApp, initializeApp} from "firebase-admin/app";
 import {getFirestore} from "firebase-admin/firestore";
 import {
   afterAll,
@@ -79,7 +79,7 @@ describe("createWeeklyTableSessionService", () => {
   });
 
   afterAll(async () => {
-    await app.delete();
+    await deleteApp(app);
   });
 
   it("crea una sesión desde estado confiable de la mesa", async () => {

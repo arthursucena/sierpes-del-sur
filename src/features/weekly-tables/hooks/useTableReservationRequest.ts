@@ -14,6 +14,8 @@ interface TableReservationRequestState {
   result: RequestTableReservationResult | null;
   error: string | null;
   loadingReservations: boolean;
+  reservationsLoadFailed: boolean;
+  retryReservations: () => void;
   reservationsByTableId: Record<string, MyTableReservation>;
 }
 
@@ -36,15 +38,28 @@ export function useTableReservationRequest(
     Record<string, MyTableReservation>
   >({});
   const submittingRef = useRef(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+
+  const [subscriptionState, setSubscriptionState] = useState<{
+    identity: string;
+    attempt: number;
+    status: 'ready' | 'error';
+  } | null>(null);
+
+  const identity = userId && memberId ? `${userId}:${memberId}` : null;
 
   useEffect(() => {
     if (!userId || !memberId) {
       return;
     }
 
+    let active = true;
+
     const unsubscribe = subscribeToMyTableReservations(
       memberId,
       (reservations) => {
+        if (!active) return;
+
         const indexedReservations = reservations.reduce<
           Record<string, MyTableReservation>
         >((current, reservation) => {
@@ -61,29 +76,57 @@ export function useTableReservationRequest(
         }, {});
 
         setReservationsByTableId(indexedReservations);
-        setError(null);
         setLoadedForUserId(userId);
+        setSubscriptionState({
+          identity: `${userId}:${memberId}`,
+          attempt: loadAttempt,
+          status: 'ready',
+        });
       },
       (subscriptionError) => {
+        if (!active) return;
+
         console.error(
           'Error subscribing to member table reservations:',
           subscriptionError,
         );
-        setError('No pudimos cargar el estado de tus reservas.');
-        setLoadedForUserId(userId);
+
+        setSubscriptionState({
+          identity: `${userId}:${memberId}`,
+          attempt: loadAttempt,
+          status: 'error',
+        });
       },
     );
 
-    return unsubscribe;
-  }, [userId, memberId]);
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [userId, memberId, loadAttempt]);
 
-  const loadingReservations = userId !== null && loadedForUserId !== userId;
+  const currentSubscription =
+    subscriptionState?.identity === identity &&
+    subscriptionState?.attempt === loadAttempt
+      ? subscriptionState
+      : null;
+
+  const loadingReservations =
+    identity !== null && currentSubscription === null;
+
+  const reservationsLoadFailed =
+    identity !== null && currentSubscription?.status === 'error';
+
+  const retryReservations = useCallback(() => {
+    setLoadAttempt((current) => current + 1);
+  }, []);
 
   const requestReservation = useCallback(
     async (weeklyTableId: string): Promise<RequestTableReservationResult | null> => {
       if (
         !userId ||
         loadingReservations ||
+        reservationsLoadFailed ||
         submittingRef.current ||
         (reservationsByTableId[weeklyTableId] &&
           reservationsByTableId[weeklyTableId].status !== 'cancelled')
@@ -100,15 +143,6 @@ export function useTableReservationRequest(
       try {
         const reservation = await requestTableReservation(weeklyTableId);
 
-        setReservationsByTableId((currentReservations) => ({
-          ...currentReservations,
-          [weeklyTableId]: {
-            reservationId: reservation.reservationId,
-            weeklyTableId,
-            status: reservation.status,
-          },
-        }));
-
         setResult(reservation);
         return reservation;
       } catch (requestError: unknown) {
@@ -120,7 +154,7 @@ export function useTableReservationRequest(
         setSubmittingTableId(null);
       }
     },
-    [userId, loadingReservations, reservationsByTableId],
+    [userId, loadingReservations, reservationsLoadFailed, reservationsByTableId],
   );
 
   const clearFeedback = useCallback(() => {
@@ -131,13 +165,18 @@ export function useTableReservationRequest(
 
   const getReservationStatus = useCallback(
     (weeklyTableId: string): MyTableReservationStatus | null => {
-      if (!userId || loadedForUserId !== userId) {
+      if (
+        !userId ||
+        !memberId ||
+        loadedForUserId !== userId ||
+        currentSubscription?.status !== 'ready'
+      ) {
         return null;
       }
 
       return reservationsByTableId[weeklyTableId]?.status ?? null;
     },
-    [loadedForUserId, reservationsByTableId, userId],
+    [loadedForUserId, reservationsByTableId, userId, memberId, currentSubscription],
   );
 
   return {
@@ -146,6 +185,8 @@ export function useTableReservationRequest(
     result,
     error,
     loadingReservations,
+    reservationsLoadFailed,
+    retryReservations,
     reservationsByTableId,
     requestReservation,
     clearFeedback,

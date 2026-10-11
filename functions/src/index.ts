@@ -73,6 +73,10 @@ export {
 } from "./memberLegajo/getMemberLegajoCallable";
 
 export {
+  getMyMemberLegajo,
+} from "./memberLegajo/getMyMemberLegajoCallable";
+
+export {
   getMyMemberProfile,
 } from "./memberProfiles/getMyMemberProfileCallable";
 
@@ -87,3 +91,17 @@ export {
 export {
   updateMyMemberProfile,
 } from "./memberProfiles/updateMyMemberProfileCallable";
+
+export {uploadMyAvatar} from "./memberAvatars/uploadMyAvatarCallable";
+
+export {getMemberAvatar} from "./memberAvatars/getMemberAvatarCallable";
+
+export {createLibraryBook} from "./library/createLibraryBookCallable";
+
+export {manageLibraryBooks} from "./library/manageLibraryBooksCallable";
+
+export {attachLibraryPdf} from "./library/attachLibraryPdfCallable";
+
+export {readLibraryPdf} from "./library/readLibraryPdfHttp";
+
+export {createMerchProduct} from "./merchandise/createMerchProductCallable";

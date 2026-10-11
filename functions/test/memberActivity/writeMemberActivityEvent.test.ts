@@ -28,7 +28,16 @@ describe("writeMemberActivityEvent", () => {
       memberId: "member-1",
       weeklyTableId: "table-1",
       reservationId: "reservation-1",
+      aggregateRevision: 1,
       actorUid: "admin-1",
+      subjectSnapshot: {
+                title: "Mesa de prueba",
+                system: "Dungeons & Dragons",
+                gameMasterName: "DM de prueba",
+                weekday: 5,
+                startsAt: "21:00",
+                timeZone: "America/Argentina/Cordoba",
+              }
     };
 
     const result = writeMemberActivityEvent(
@@ -81,7 +90,13 @@ describe("writeMemberActivityEvent", () => {
         eventId: "event-1",
         participationId: "event-1__member-1",
         roles: ["player"],
+        aggregateRevision: 1,
         actorUid: "admin-1",
+        subjectSnapshot: {
+                  title: "Evento de prueba",
+                  startsAt: "2026-10-31T10:00",
+                  timeZone: "America/Argentina/Cordoba",
+                }
       },
     );
 
@@ -119,7 +134,16 @@ describe("writeMemberActivityEvent", () => {
         memberId: "member-1",
         weeklyTableId: "table-1",
         reservationId: "reservation-1",
+        aggregateRevision: 1,
         actorUid: "admin-1",
+        subjectSnapshot: {
+                  title: "Mesa de prueba",
+                  system: "Dungeons & Dragons",
+                  gameMasterName: "DM de prueba",
+                  weekday: 5,
+                  startsAt: "21:00",
+                  timeZone: "America/Argentina/Cordoba",
+                }
       },
     );
 
@@ -132,7 +156,16 @@ describe("writeMemberActivityEvent", () => {
         memberId: "member-1",
         weeklyTableId: "table-1",
         reservationId: "reservation-1",
+        aggregateRevision: 1,
         actorUid: "admin-1",
+        subjectSnapshot: {
+                  title: "Mesa de prueba",
+                  system: "Dungeons & Dragons",
+                  gameMasterName: "DM de prueba",
+                  weekday: 5,
+                  startsAt: "21:00",
+                  timeZone: "America/Argentina/Cordoba",
+                }
       },
     );
 

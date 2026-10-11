@@ -1,61 +1,67 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { NavLink } from 'react-router-dom';
 
 import { useAccount } from '../features/auth/hooks/useAccount';
 import { signOutCurrentUser } from '../features/auth/services/authService';
-import { getMember } from '../features/members/services/memberService';
-import type { Member } from '../features/members/types/member';
+import { MemberAvatarEditor } from '../features/members/components/MemberAvatarEditor';
+import { MemberProfileEditor } from '../features/members/components/MemberProfileEditor';
+import { MemberSpaceNavigation } from '../features/members/components/MemberSpaceNavigation';
+import { useMyMemberLegajo } from '../features/members/hooks/useMyMemberLegajo';
+import { useMyMemberProfile } from '../features/members/hooks/useMyMemberProfile';
+
+const roleLabels = {
+  member: 'Miembro',
+  player: 'Jugador',
+  'game-master': 'Game Master',
+  assistant: 'Asistente',
+  staff: 'Staff',
+  stand: 'Stand',
+  'guest-club': 'Club invitado',
+} as const;
+
+function formatDate(value: string): string {
+  const date = new Date(`${value}T12:00:00`);
+
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+
+  return new Intl.DateTimeFormat('es-AR', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(date);
+}
+
+function getInitial(value: string): string {
+  const initial = value.trim().charAt(0).toUpperCase();
+
+  return initial || 'S';
+}
 
 export function MemberProfilePage() {
-  const { account, linkStatus, loading: accountLoading, error: accountError } = useAccount();
+  const [saved, setSaved] = useState<null | { memberId: string; profile: import('../features/members/services/memberProfileService').MemberSocialProfile }>(null);
+  const {
+    account,
+    linkStatus,
+    loading: accountLoading,
+    error: accountError,
+  } = useAccount();
 
-  const [member, setMember] = useState<Member | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const {
+    memberProfile,
+    loading: profileLoading,
+    error: profileError,
+  } = useMyMemberProfile();
 
-  useEffect(() => {
-    let active = true;
+  const {
+    legajo,
+    loading: legajoLoading,
+    error: legajoError,
+  } = useMyMemberLegajo();
 
-    async function loadMember() {
-      if (accountLoading || !account?.memberId) {
-        return;
-      }
-
-      try {
-        setLoading(true);
-        setError(null);
-
-        const memberRecord = await getMember(account.memberId);
-
-        if (!memberRecord) {
-          throw new Error('Member record was not found');
-        }
-
-        if (active) {
-          setMember(memberRecord);
-        }
-      } catch (loadError) {
-        console.error('Error loading member profile:', loadError);
-
-        if (active) {
-          setMember(null);
-          setError('No pudimos cargar tu legajo.');
-        }
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
-      }
-    }
-
-    void loadMember();
-
-    return () => {
-      active = false;
-    };
-  }, [account?.memberId, accountLoading]);
-
-  if (accountLoading || loading) {
-    return <main className="page-shell">Cargando legajo...</main>;
+  if (accountLoading || profileLoading || legajoLoading) {
+    return <main className="page-shell">Cargando tu espacio...</main>;
   }
 
   if (linkStatus === 'no-member') {
@@ -63,16 +69,10 @@ export function MemberProfilePage() {
       <main className="page-shell">
         <p className="eyebrow">Área de miembros</p>
         <h1>Tu cuenta está verificada</h1>
-
         <p className="intro">
-          Todavía no encontramos un legajo de Sierpes del Sur asociado a tu correo.
+          Todavía no encontramos un socio de Sierpes del Sur asociado
+          a tu correo.
         </p>
-
-        <p>
-          Si ya sos miembro, un administrador puede revisar tu legajo y confirmar que tenga el mismo
-          correo que usaste para registrarte.
-        </p>
-
         <button type="button" onClick={() => void signOutCurrentUser()}>
           Cerrar sesión
         </button>
@@ -84,14 +84,10 @@ export function MemberProfilePage() {
     return (
       <main className="page-shell">
         <p className="eyebrow">Área de miembros</p>
-        <h1>Necesitamos revisar tu legajo</h1>
-
+        <h1>Necesitamos revisar tu cuenta</h1>
         <p className="intro">
-          Encontramos más de un legajo asociado a tu correo y no podemos elegir uno automáticamente.
+          Encontramos más de un legajo asociado a tu correo.
         </p>
-
-        <p>Un administrador de Sierpes del Sur tiene que resolver la vinculación.</p>
-
         <button type="button" onClick={() => void signOutCurrentUser()}>
           Cerrar sesión
         </button>
@@ -99,78 +95,146 @@ export function MemberProfilePage() {
     );
   }
 
-  if (accountError) {
+  if (
+    accountError ||
+    !account?.memberId ||
+    profileError ||
+    !memberProfile ||
+    legajoError ||
+    !legajo
+  ) {
     return (
       <main className="page-shell">
         <p className="eyebrow">Área de miembros</p>
-        <h1>Mi legajo</h1>
-
+        <h1>Mi perfil</h1>
         <p className="form-error" role="alert">
-          {accountError}
+          {accountError ??
+            profileError ??
+            legajoError ??
+            'No pudimos cargar tu espacio.'}
         </p>
-
-        <button type="button" onClick={() => void signOutCurrentUser()}>
-          Cerrar sesión
-        </button>
       </main>
     );
   }
 
-  if (!account?.memberId) {
-    return (
-      <main className="page-shell">
-        <p className="eyebrow">Área de miembros</p>
-        <h1>Mi legajo</h1>
-
-        <p className="form-error" role="alert">
-          Tu cuenta todavía no está vinculada a un legajo.
-        </p>
-
-        <button type="button" onClick={() => void signOutCurrentUser()}>
-          Cerrar sesión
-        </button>
-      </main>
-    );
-  }
-
-  if (error || !member) {
-    return (
-      <main className="page-shell">
-        <p className="eyebrow">Área de miembros</p>
-        <h1>Mi legajo</h1>
-
-        <p className="form-error" role="alert">
-          {error ?? 'No pudimos cargar tu legajo.'}
-        </p>
-
-        <button type="button" onClick={() => void signOutCurrentUser()}>
-          Cerrar sesión
-        </button>
-      </main>
-    );
-  }
+  const profile = saved?.memberId === memberProfile.memberId ? saved.profile : memberProfile.profile;
+  const socialName = profile.publicName || legajo.displayName;
 
   return (
-    <main className="page-shell">
-      <p className="eyebrow">Área de miembros</p>
-      <h1>{member.displayName}</h1>
+    <main className="page-shell member-home">
+      <section className="member-home__identity">
+        <MemberAvatarEditor key={memberProfile.memberId} memberId={memberProfile.memberId} initial={getInitial(socialName)} />
 
-      <p className="intro">Tu legajo de Sierpes del Sur.</p>
+        <div>
+          <p className="eyebrow">Mi perfil</p>
+          <div className="member-home__name"><h1>{socialName}</h1><MemberProfileEditor profile={profile} onSaved={(updated) => setSaved({ memberId: memberProfile.memberId, profile: updated })} /></div>
 
-      <dl>
-        <dt>Correo</dt>
-        <dd>{member.email}</dd>
+          {socialName !== legajo.displayName ? (
+            <p>{legajo.displayName}</p>
+          ) : null}
 
-        <dt>Estado</dt>
-        <dd>{member.status === 'active' ? 'Activo' : 'Inactivo'}</dd>
+          {profile.bio ? (
+            <p className="intro">{profile.bio}</p>
+          ) : (
+            <p className="intro">Socio de Sierpes del Sur.</p>
+          )}
 
-        <dt>Alta del legajo</dt>
-        <dd>{member.joinedAt}</dd>
-      </dl>
+          {profile.favoriteSystems.length > 0 ? (
+            <p>{profile.favoriteSystems.join(' · ')}</p>
+          ) : null}
+        </div>
+      </section>
 
-      <button type="button" onClick={() => void signOutCurrentUser()}>
-        Cerrar sesión
-      </button>
+      <MemberSpaceNavigation />
+
+      <section
+        className="member-home__legajo"
+        aria-labelledby="my-legajo-heading"
+      >
+        <p className="eyebrow">Mi historia en Sierpes</p>
+        <h2 id="my-legajo-heading">Mi legajo</h2>
+
+        <div className="member-home__summary">
+          <div>
+            <strong>Socio desde</strong>
+            <p>{formatDate(legajo.joinedAt)}</p>
+          </div>
+
+          <div>
+            <strong>Estado</strong>
+            <p>{legajo.status === 'active' ? 'Activo' : 'Inactivo'}</p>
+          </div>
+
+          <div>
+            <strong>Eventos</strong>
+            <p>{legajo.eventParticipations.length}</p>
+          </div>
+
+          <div>
+            <strong>Asistencias</strong>
+            <p>{legajo.weeklyTableAttendances.length}</p>
+          </div>
+        </div>
+
+        <section aria-labelledby="events-heading">
+          <h3 id="events-heading">Eventos</h3>
+
+          {legajo.eventParticipations.length === 0 ? (
+            <p>Todavía no tenés participaciones registradas.</p>
+          ) : (
+            <div>
+              {legajo.eventParticipations.map((participation) => (
+                <article key={participation.participationId}>
+                  <strong>{participation.subjectSnapshot.title}</strong>
+                  <p>
+                    {participation.roles
+                      .map((role) => roleLabels[role])
+                      .join(' · ')}
+                  </p>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section aria-labelledby="attendances-heading">
+          <h3 id="attendances-heading">Mesas jugadas</h3>
+
+          {legajo.weeklyTableAttendances.length === 0 ? (
+            <p>Todavía no tenés asistencias registradas.</p>
+          ) : (
+            <div>
+              {legajo.weeklyTableAttendances.map((attendance) => (
+                <article key={attendance.sessionId}>
+                  <strong>{attendance.subjectSnapshot.title}</strong>
+                  <p>
+                    {attendance.subjectSnapshot.system}
+                    {' · '}
+                    {formatDate(attendance.subjectSnapshot.localDate)}
+                  </p>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {legajo.weeklyTableReservations.length > 0 ? (
+          <section aria-labelledby="reservations-heading">
+            <h3 id="reservations-heading">Próximas mesas</h3>
+
+            <div>
+              {legajo.weeklyTableReservations.map((reservation) => (
+                <article key={reservation.reservationId}>
+                  <strong>{reservation.subjectSnapshot.title}</strong>
+                  <p>{reservation.subjectSnapshot.system}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
+        <NavLink to="/mi-legajo">Ver legajo completo</NavLink>
+      </section>
     </main>
   );
 }

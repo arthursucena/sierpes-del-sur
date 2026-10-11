@@ -1,0 +1,189 @@
+/* Sierpes del Sur — Eventos */
+
+.sierpes-events-page {
+  min-height: 100vh;
+  background: #f3f0e9;
+  color: #19201c;
+}
+
+.sierpes-events-header {
+  padding: clamp(85px, 10vw, 145px) clamp(28px, 7vw, 120px);
+  background: #18231c;
+  color: #f4f0e7;
+}
+
+.sierpes-events-kicker,
+.sierpes-events-section-heading > p,
+.sierpes-event-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .17em;
+}
+
+.sierpes-events-kicker {
+  margin: 0 0 35px;
+  color: #d6bf9c;
+}
+
+.sierpes-events-header h1 {
+  max-width: 1000px;
+  margin: 0;
+  font-size: clamp(48px, 7vw, 105px);
+  line-height: 1.07;
+  font-weight: 600;
+  letter-spacing: -.065em;
+}
+
+.sierpes-events-header h1 em {
+  color: #e1c8a5;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+}
+
+.sierpes-events-header > p:last-child {
+  max-width: 570px;
+  margin: 35px 0 0;
+  color: #c8cec4;
+  font-size: clamp(17px, 1.5vw, 20px);
+  line-height: 1.75;
+}
+
+.sierpes-events-content {
+  display: grid;
+  gap: clamp(85px, 9vw, 135px);
+  padding: clamp(85px, 9vw, 135px) clamp(28px, 7vw, 120px);
+}
+
+.sierpes-events-section-heading {
+  margin-bottom: 40px;
+}
+
+.sierpes-events-section-heading > p {
+  margin: 0 0 18px;
+  color: #627264;
+}
+
+.sierpes-events-section-heading h2 {
+  margin: 0;
+  font-size: clamp(38px, 4.8vw, 70px);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -.055em;
+}
+
+.sierpes-events-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+}
+
+.sierpes-event-card {
+  min-width: 0;
+  overflow: hidden;
+  background: #fffefa;
+  border: 1px solid #dddcd2;
+}
+
+.sierpes-event-image {
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #dce0d7;
+}
+
+.sierpes-event-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sierpes-event-card-content {
+  padding: clamp(26px, 3vw, 45px);
+}
+
+.sierpes-event-label {
+  margin: 0 0 23px;
+  color: #627264;
+}
+
+.sierpes-event-card h3 {
+  margin: 0;
+  font-size: clamp(29px, 3vw, 45px);
+  line-height: 1.13;
+  letter-spacing: -.045em;
+}
+
+.sierpes-event-summary,
+.sierpes-event-description {
+  color: #606b61;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+.sierpes-event-summary {
+  margin: 20px 0 30px;
+  font-size: 17px;
+}
+
+.sierpes-event-description {
+  margin: 28px 0 0;
+  white-space: pre-line;
+}
+
+.sierpes-event-details {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding-top: 23px;
+  border-top: 1px solid #dce0d7;
+}
+
+.sierpes-event-details div {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  gap: 16px;
+}
+
+.sierpes-event-details dt {
+  color: #758074;
+  font-size: 13px;
+}
+
+.sierpes-event-details dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.sierpes-featured-event .sierpes-event-card {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.sierpes-featured-event .sierpes-event-image {
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+.sierpes-featured-event .sierpes-event-card:not(:has(.sierpes-event-image)) {
+  display: block;
+}
+
+.sierpes-events-empty,
+.sierpes-events-message {
+  padding: 35px 0;
+  color: #606b61;
+  font-size: 18px;
+  line-height: 1.7;
+}
+
+@media (max-width: 800px) {
+  .sierpes-events-grid,
+  .sierpes-featured-event .sierpes-event-card {
+    grid-template-columns: 1fr;
+  }
+
+  .sierpes-featured-event .sierpes-event-image {
+    aspect-ratio: 16 / 9;
+  }
+}

@@ -67,7 +67,7 @@ export async function updateMyMemberProfileService(
     throw new Error("MEMBER_NOT_FOUND");
   }
 
-  await db.collection("memberProfiles").doc(memberId).set(profile);
+  await db.collection("memberProfiles").doc(memberId).set(profile, {merge: true});
 
   return {
     memberId,

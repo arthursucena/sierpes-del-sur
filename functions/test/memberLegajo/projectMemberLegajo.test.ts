@@ -2,8 +2,10 @@ import {describe, expect, it} from "vitest";
 
 import {
   projectMemberLegajo,
-  type ProjectableMemberActivity,
 } from "../../src/memberLegajo/projectMemberLegajo";
+import type {
+  ProjectableMemberActivity,
+} from "../../src/memberActivity/memberActivityProjection";
 
 const eventSnapshot = {
   title: "Rosario Juega Rol",

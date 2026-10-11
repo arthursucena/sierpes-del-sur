@@ -15,6 +15,7 @@ const legajo: MemberLegajo = {
   joinedAt: "2026-01-15",
   eventParticipations: [],
   weeklyTableReservations: [],
+  weeklyTableAttendances: [],
 };
 
 function request(

@@ -9,7 +9,7 @@ const args = [
   'sierpes-del-sur',
   'emulators:start',
   '--only',
-  'auth,firestore,functions',
+  'auth,firestore,functions,storage',
 ];
 
 if (existsSync(stateDirectory)) {

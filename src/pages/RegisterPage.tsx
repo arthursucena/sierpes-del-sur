@@ -19,7 +19,7 @@ export function RegisterPage() {
   }
 
   if (user) {
-    return <Navigate to={user.emailVerified ? '/mi-legajo' : '/verificar-correo'} replace />;
+    return <Navigate to={user.emailVerified ? '/mi-perfil' : '/verificar-correo'} replace />;
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {

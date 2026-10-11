@@ -21,7 +21,7 @@ export function AdminRoute() {
   }
 
   if (decision === 'redirect') {
-    return <Navigate to="/mi-legajo" replace />;
+    return <Navigate to="/mi-perfil" replace />;
   }
 
   return <Outlet />;

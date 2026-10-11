@@ -76,14 +76,6 @@ export function useTableReservationAdmin(): UseTableReservationAdminResult {
       try {
         const result = await confirmTableReservation(reservationId);
 
-        setReservations((currentReservations) =>
-          currentReservations.map((reservation) =>
-            reservation.id === reservationId
-              ? { ...reservation, status: 'confirmed' }
-              : reservation,
-          ),
-        );
-
         return {
           succeeded: true,
           changed: result.changed,
@@ -116,14 +108,6 @@ export function useTableReservationAdmin(): UseTableReservationAdminResult {
       try {
         await waitlistTableReservation(reservationId);
 
-        setReservations((currentReservations) =>
-          currentReservations.map((reservation) =>
-            reservation.id === reservationId
-              ? { ...reservation, status: 'waitlisted' }
-              : reservation,
-          ),
-        );
-
         return true;
       } catch (waitlistError: unknown) {
         console.error('Error waitlisting table reservation:', waitlistError);
@@ -152,14 +136,6 @@ export function useTableReservationAdmin(): UseTableReservationAdminResult {
 
       try {
         const result = await cancelTableReservation(reservationId);
-
-        setReservations((currentReservations) =>
-          currentReservations.map((reservation) =>
-            reservation.id === reservationId
-              ? { ...reservation, status: 'cancelled' }
-              : reservation,
-          ),
-        );
 
         return {
           succeeded: true,

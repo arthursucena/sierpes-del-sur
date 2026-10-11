@@ -98,7 +98,7 @@ describe("updateMyMemberProfileService", () => {
     });
 
     expect(set).toHaveBeenCalledTimes(1);
-    expect(set).toHaveBeenCalledWith(result.profile);
+    expect(set).toHaveBeenCalledWith(result.profile, {merge: true});
   });
 
   it("rejects invalid profile before any Firestore access", async () => {

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { useAccount } from '../features/auth/hooks/useAccount';
 import { EventAdminSection } from '../features/events/components/EventAdminSection';
+import { LibraryAdminPanel } from '../features/library/components/LibraryAdminPanel';
 import { MemberForm } from '../features/members/components/MemberForm';
 import { MemberLegajoPanel } from '../features/members/components/MemberLegajoPanel';
 import { getMembers } from '../features/members/services/memberService';
@@ -17,6 +18,9 @@ export function AdminPage() {
   const weeklyTableAdmin = useWeeklyTableAdmin();
   const weeklyTableAttendanceAdmin = useWeeklyTableAttendanceAdmin();
 
+  const [activeSection, setActiveSection] = useState<
+    'socios' | 'mesas' | 'biblioteca' | 'eventos' | 'merch'
+  >('socios');
   const [members, setMembers] = useState<Member[]>([]);
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -66,9 +70,38 @@ export function AdminPage() {
 
   return (
     <main className="page-shell admin-page">
-      <p className="eyebrow">Administración</p>
-      <h1>Sierpes del Sur</h1>
-      <p className="intro">Sesión administrativa activa para {account?.email}.</p>
+      <header className="admin-workspace-header">
+        <div>
+          <p className="eyebrow">SIERPES DEL SUR / PANEL DE CONTROL</p>
+          <h1>Administración</h1>
+          <p className="intro">Gestioná el club desde un solo lugar.</p>
+        </div>
+        <span className="admin-workspace-account">{account?.email}</span>
+      </header>
+
+      <nav className="admin-workspace-tabs" aria-label="Secciones administrativas">
+        {([
+          ['socios', 'Socios'],
+          ['mesas', 'Mesas'],
+          ['biblioteca', 'Biblioteca'],
+          ['eventos', 'Eventos'],
+          ['merch', 'Merch'],
+        ] as const).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            className={activeSection === id ? 'is-active' : ''}
+            aria-current={activeSection === id ? 'page' : undefined}
+            onClick={() => setActiveSection(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+
+      <div className="admin-workspace-content">
+      <div hidden={activeSection !== 'socios'} className="admin-workspace-section">
+      <div className="admin-members-layout">
 
       <section aria-labelledby="new-member-heading">
         <h2 id="new-member-heading">Nuevo miembro</h2>
@@ -120,6 +153,7 @@ export function AdminPage() {
         )}
       </section>
 
+      </div>
       {selectedMemberId && (
         <MemberLegajoPanel
           memberId={selectedMemberId}
@@ -127,8 +161,21 @@ export function AdminPage() {
         />
       )}
 
-      <EventAdminSection members={members} />
+      </div>
 
+      {activeSection === 'biblioteca' && (
+        <div className="admin-workspace-section">
+          <LibraryAdminPanel />
+        </div>
+      )}
+
+      {activeSection === 'eventos' && (
+        <div className="admin-workspace-section">
+          <EventAdminSection members={members} />
+        </div>
+      )}
+
+      <div hidden={activeSection !== 'mesas'} className="admin-workspace-section">
       <WeeklyTableAdminSection admin={weeklyTableAdmin} />
 
       <WeeklyTableAttendanceAdminSection
@@ -142,6 +189,15 @@ export function AdminPage() {
         weeklyTables={weeklyTableAdmin.weeklyTables}
         adjustConfirmedCount={weeklyTableAdmin.adjustConfirmedCount}
       />
+      </div>
+
+      {activeSection === 'merch' && (
+        <section className="admin-workspace-section admin-workspace-placeholder">
+          <h2>Merchandising</h2>
+          <p>La administración del catálogo de productos estará disponible próximamente.</p>
+        </section>
+      )}
+      </div>
     </main>
   );
 }

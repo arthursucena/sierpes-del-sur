@@ -378,6 +378,17 @@ function parseMemberLegajo(
   };
 }
 
+export async function getMyMemberLegajo(): Promise<MemberLegajo> {
+  const callable = httpsCallable<void, GetMemberLegajoResult>(
+    firebaseFunctions,
+    'getMyMemberLegajo',
+  );
+
+  const result = await callable();
+
+  return parseMemberLegajo(result.data);
+}
+
 export async function getMemberLegajo(
   memberId: string,
 ): Promise<MemberLegajo> {

@@ -120,6 +120,12 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // Public catalog metadata only. Never store private PDF URLs here.
+    match /libraryBooks/{bookId} {
+      allow get, list: if resource.data.published == true;
+      allow create, update, delete: if false;
+    }
+
     match /tableReservations/{reservationId} {
       allow read: if isAdmin()
         || (
@@ -174,6 +180,12 @@ service cloud.firestore {
         );
 
       allow update, delete: if false;
+    }
+
+    // Merchandise catalog. Only trusted server operations may write.
+    match /merchProducts/{productId} {
+      allow get, list: if resource.data.status == 'published' || isAdmin();
+      allow create, update, delete: if false;
     }
 
     match /{document=**} {

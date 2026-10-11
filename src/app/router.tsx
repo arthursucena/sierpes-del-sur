@@ -1,44 +1,77 @@
+import { Suspense } from 'react';
 import { createBrowserRouter } from 'react-router-dom';
+import {
+  AboutPage,
+  AdminPage,
+  EventDetailPage,
+  EventsPage,
+  HomePage,
+  LibraryPage,
+  LoginPage,
+  MemberProfilePage,
+  MemberLegajoPage,
+  MembersPage,
+  MerchandisePage,
+  NotFoundPage,
+  RegisterPage,
+  RosarioJuegaRolPage,
+  VerifyEmailPage,
+  WeeklyTablesPage,
+} from './lazyPages';
+
 
 import { PublicLayout } from '../components/layout/PublicLayout';
 import { AdminRoute } from '../features/auth/components/AdminRoute';
 import { ProtectedRoute } from '../features/auth/components/ProtectedRoute';
-import { AboutPage } from '../pages/AboutPage';
-import { AdminPage } from '../pages/AdminPage';
-import { EventsPage } from '../pages/EventsPage';
-import { HomePage } from '../pages/HomePage';
-import { LoginPage } from '../pages/LoginPage';
-import { MemberProfilePage } from '../pages/MemberProfilePage';
-import { MerchandisePage } from '../pages/MerchandisePage';
-import { NotFoundPage } from '../pages/NotFoundPage';
-import { RegisterPage } from '../pages/RegisterPage';
-import { RosarioJuegaRolPage } from '../pages/RosarioJuegaRolPage';
-import { VerifyEmailPage } from '../pages/VerifyEmailPage';
-import { WeeklyTablesPage } from '../pages/WeeklyTablesPage';
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 export const router = createBrowserRouter([
   {
     element: <PublicLayout />,
     children: [
-      { path: '/', element: <HomePage /> },
-      { path: '/nosotros', element: <AboutPage /> },
-      { path: '/rosario-juega-rol', element: <RosarioJuegaRolPage /> },
-      { path: '/eventos', element: <EventsPage /> },
-      { path: '/mesas', element: <WeeklyTablesPage /> },
-      { path: '/merch', element: <MerchandisePage /> },
+      { path: '/', element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <HomePage /> </Suspense> ) },
+      { path: '/nosotros', element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <AboutPage /> </Suspense> ) },
+      { path: '/rosario-juega-rol', element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <RosarioJuegaRolPage /> </Suspense> ) },
+      { path: '/eventos', element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <EventsPage /> </Suspense> ) },
+      { path: '/eventos/:slug', element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <EventDetailPage /> </Suspense> ) },
+      { path: '/mesas', element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <WeeklyTablesPage /> </Suspense> ) },
+      { path: '/biblioteca', element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <LibraryPage /> </Suspense> ) },
+      { path: '/merch', element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <MerchandisePage /> </Suspense> ) },
       {
         element: <ProtectedRoute />,
         children: [
           {
+            path: '/mi-perfil',
+            element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <MemberProfilePage /> </Suspense> ),
+          },
+          {
             path: '/mi-legajo',
-            element: <MemberProfilePage />,
+            element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <MemberLegajoPage /> </Suspense> ),
+          },
+          {
+            path: '/miembros',
+            element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <MembersPage /> </Suspense> ),
           },
           {
             element: <AdminRoute />,
             children: [
               {
                 path: '/admin',
-                element: <AdminPage />,
+                element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <AdminPage /> </Suspense> ),
               },
             ],
           },
@@ -48,18 +81,18 @@ export const router = createBrowserRouter([
   },
   {
     path: '/ingresar',
-    element: <LoginPage />,
+    element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <LoginPage /> </Suspense> ),
   },
   {
     path: '/registro',
-    element: <RegisterPage />,
+    element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <RegisterPage /> </Suspense> ),
   },
   {
     path: '/verificar-correo',
-    element: <VerifyEmailPage />,
+    element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <VerifyEmailPage /> </Suspense> ),
   },
   {
     path: '*',
-    element: <NotFoundPage />,
+    element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <NotFoundPage /> </Suspense> ),
   },
 ]);

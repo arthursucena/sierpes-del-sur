@@ -1,0 +1,500 @@
+/* Sierpes del Sur — tabletop cinematic direction */
+
+.sierpes-landing {
+  --sierpes-ink: #19201c;
+  --sierpes-paper: #f3f0e9;
+  overflow: clip;
+}
+
+.sierpes-landing a {
+  text-decoration: none;
+}
+
+.sierpes-landing a:focus-visible {
+  outline: 3px solid #d5ae72;
+  outline-offset: 5px;
+}
+
+.sierpes-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: min(880px, calc(100svh - 80px));
+  padding: 110px clamp(28px, 7vw, 120px) 120px;
+  overflow: hidden;
+  color: #f5f0e7;
+  background: #171b17;
+}
+
+.sierpes-scene {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      ellipse at 76% 48%,
+      #344238 0%,
+      #222e27 38%,
+      #141b17 78%
+    );
+}
+
+.sierpes-dragon {
+  position: absolute;
+  top: 50%;
+  right: clamp(32px, 8vw, 150px);
+  width: clamp(260px, 28vw, 470px);
+  height: auto;
+  max-width: none;
+  object-fit: contain;
+  transform: translateY(-50%);
+  opacity: .42;
+  mix-blend-mode: screen;
+  filter: grayscale(1) invert(1);
+  pointer-events: none;
+  user-select: none;
+}
+
+.sierpes-scene-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(13, 19, 15, .97) 0%,
+      rgba(13, 19, 15, .87) 36%,
+      rgba(13, 19, 15, .25) 76%,
+      rgba(13, 19, 15, .4) 100%
+    ),
+    linear-gradient(
+      0deg,
+      rgba(10, 15, 11, .55),
+      transparent 30%
+    );
+}
+
+.sierpes-hero-content {
+  position: relative;
+  z-index: 1;
+  max-width: 790px;
+}
+
+.sierpes-kicker {
+  margin: 0 0 40px;
+  color: #d3b78b;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .17em;
+}
+
+.sierpes-kicker span {
+  margin: 0 8px;
+}
+
+.sierpes-landing .sierpes-hero h1 {
+  max-width: 850px;
+  margin: 0;
+  font-size: clamp(55px, 6.5vw, 104px);
+  line-height: 1.07;
+  font-weight: 600;
+  letter-spacing: -.07em;
+}
+
+.sierpes-hero h1 em {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+  letter-spacing: -.05em;
+  color: #e2c9a2;
+}
+
+.sierpes-hero-description {
+  max-width: 490px;
+  margin: 34px 0 0;
+  color: #d0d0c6;
+  font-size: clamp(17px, 1.4vw, 20px);
+  line-height: 1.75;
+}
+
+.sierpes-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 30px;
+  margin-top: 42px;
+}
+
+.sierpes-button-primary,
+.sierpes-button-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.sierpes-button-primary {
+  min-height: 57px;
+  padding: 0 23px;
+  background: #eee2ce;
+  color: #19201c;
+}
+
+.sierpes-button-primary:hover {
+  background: #fff4df;
+}
+
+.sierpes-button-secondary {
+  padding: 12px 0;
+  color: #f5f0e7;
+  border-bottom: 1px solid #9b9c8d;
+}
+
+.sierpes-hero-footer {
+  position: absolute;
+  bottom: 42px;
+  left: clamp(28px, 7vw, 120px);
+  right: clamp(28px, 7vw, 120px);
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  color: #c2c2b4;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: .15em;
+}
+
+.sierpes-discover {
+  padding: clamp(90px, 10vw, 150px) clamp(28px, 7vw, 120px);
+  background: var(--sierpes-paper);
+  color: var(--sierpes-ink);
+}
+
+.sierpes-discover-header {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 25px;
+  margin-bottom: 55px;
+}
+
+.sierpes-discover-header > p {
+  width: 100%;
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .17em;
+}
+
+.sierpes-discover h2 {
+  max-width: 760px;
+  margin: 0;
+  font-size: clamp(42px, 5vw, 76px);
+  line-height: 1.12;
+  letter-spacing: -.06em;
+  font-weight: 600;
+}
+
+.sierpes-discover-header > span {
+  color: #70766d;
+}
+
+.sierpes-destinations {
+  border-top: 1px solid #cbd0c7;
+}
+
+.sierpes-destination {
+  display: grid;
+  grid-template-columns: 65px minmax(0, 1fr) 35px;
+  gap: 25px;
+  padding: 37px 8px;
+  border-bottom: 1px solid #cbd0c7;
+  color: inherit;
+  transition: background 180ms ease;
+}
+
+.sierpes-destination:hover {
+  background: rgba(45, 66, 48, .055);
+}
+
+.sierpes-destination-number {
+  padding-top: 10px;
+  font-size: 12px;
+  color: #798177;
+}
+
+.sierpes-destination h3 {
+  margin: 0;
+  font-size: clamp(28px, 3vw, 46px);
+  letter-spacing: -.05em;
+}
+
+.sierpes-destination p {
+  max-width: 570px;
+  margin: 10px 0 18px;
+  color: #687167;
+  line-height: 1.7;
+}
+
+.sierpes-destination-action {
+  color: #385641;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.sierpes-destination-arrow {
+  padding-top: 5px;
+  text-align: right;
+  font-size: 24px;
+}
+
+@media (max-width: 700px) {
+  .sierpes-hero {
+    min-height: 760px;
+    padding: 100px 26px 125px;
+  }
+
+  .sierpes-dragon {
+    width: min(75vw, 370px);
+    top: 38%;
+    right: -12%;
+    opacity: .16;
+  }
+
+  .sierpes-scene-shade {
+    background: linear-gradient(
+      90deg,
+      rgba(13, 19, 15, .95),
+      rgba(13, 19, 15, .68)
+    );
+  }
+
+  .sierpes-landing .sierpes-hero h1 {
+    font-size: clamp(48px, 10vw, 70px);
+  }
+
+  .sierpes-hero-footer {
+    left: 26px;
+    right: 26px;
+  }
+
+  .sierpes-hero-footer span:last-child {
+    display: none;
+  }
+
+  .sierpes-destination {
+    grid-template-columns: 28px minmax(0, 1fr) 22px;
+    gap: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sierpes-landing *,
+  .sierpes-landing *::before,
+  .sierpes-landing *::after {
+    transition: none !important;
+  }
+}
+
+
+/* Capítulos de comunidad y cierre — Sierpes del Sur */
+
+.sierpes-community-chapter {
+  padding: clamp(96px, 11vw, 180px) clamp(28px, 7vw, 120px);
+  background: #e8e8df;
+  color: #19201c;
+}
+
+.sierpes-chapter-label {
+  margin: 0 0 35px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .19em;
+}
+
+.sierpes-community-intro {
+  max-width: 1000px;
+}
+
+.sierpes-community-intro h2 {
+  margin: 0;
+  font-size: clamp(46px, 6.4vw, 100px);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -.065em;
+}
+
+.sierpes-community-intro h2 span {
+  color: #637365;
+}
+
+.sierpes-community-intro > p:last-child {
+  max-width: 600px;
+  margin: 36px 0 0;
+  font-size: clamp(17px, 1.5vw, 21px);
+  line-height: 1.75;
+  color: #5a655d;
+}
+
+.sierpes-community-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(28px, 4vw, 70px);
+  margin-top: clamp(75px, 10vw, 150px);
+}
+
+.sierpes-community-grid article {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding-top: 24px;
+  border-top: 1px solid #a9b1a7;
+}
+
+.sierpes-community-grid article > span {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .16em;
+  color: #617064;
+}
+
+.sierpes-community-grid h3 {
+  margin: 38px 0 18px;
+  font-size: clamp(27px, 2.8vw, 43px);
+  line-height: 1.13;
+  letter-spacing: -.055em;
+}
+
+.sierpes-community-grid p {
+  margin: 0 0 32px;
+  color: #5a655d;
+  line-height: 1.75;
+}
+
+.sierpes-community-grid a {
+  margin-top: auto;
+  padding-bottom: 7px;
+  border-bottom: 1px solid currentColor;
+  color: #2e5139;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.sierpes-community-grid a span {
+  margin-left: 20px;
+}
+
+.sierpes-final-chapter {
+  position: relative;
+  min-height: 690px;
+  display: flex;
+  align-items: center;
+  padding: 110px clamp(28px, 7vw, 120px) 120px;
+  background:
+    radial-gradient(ellipse at 82% 75%, #28382c 0%, transparent 55%),
+    #131b16;
+  color: #f4f0e7;
+}
+
+.sierpes-final-inner {
+  max-width: 960px;
+}
+
+.sierpes-final-chapter .sierpes-chapter-label {
+  color: #c9b898;
+}
+
+.sierpes-final-chapter h2 {
+  margin: 0;
+  font-size: clamp(53px, 7vw, 108px);
+  font-weight: 600;
+  line-height: 1.06;
+  letter-spacing: -.065em;
+}
+
+.sierpes-final-chapter h2 em {
+  display: block;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+  letter-spacing: -.045em;
+  color: #d9c5a5;
+}
+
+.sierpes-final-inner > p:not(.sierpes-chapter-label) {
+  max-width: 520px;
+  margin: 36px 0 0;
+  color: #c3cbc1;
+  font-size: 19px;
+  line-height: 1.7;
+}
+
+.sierpes-final-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 30px;
+  margin-top: 45px;
+}
+
+.sierpes-final-actions a {
+  display: inline-flex;
+  justify-content: space-between;
+  gap: 35px;
+  padding: 17px 0;
+  border-bottom: 1px solid #89978b;
+  color: #f4f0e7;
+  font-weight: 650;
+}
+
+.sierpes-final-actions a:first-child {
+  padding: 17px 23px;
+  border: 0;
+  background: #e9dfcd;
+  color: #19201c;
+}
+
+.sierpes-final-signature {
+  position: absolute;
+  bottom: 35px;
+  right: clamp(28px, 7vw, 120px);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .17em;
+  color: #a7b1a5;
+}
+
+.sierpes-community-chapter a,
+.sierpes-final-chapter a {
+  transition: opacity 180ms ease;
+}
+
+.sierpes-community-chapter a:hover,
+.sierpes-final-chapter a:hover {
+  opacity: .72;
+}
+
+@media (max-width: 800px) {
+  .sierpes-community-grid {
+    grid-template-columns: 1fr;
+    gap: 55px;
+  }
+
+  .sierpes-final-chapter {
+    min-height: 650px;
+  }
+
+  .sierpes-final-signature {
+    left: 28px;
+    right: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sierpes-community-chapter a,
+  .sierpes-final-chapter a {
+    transition: none;
+  }
+}
