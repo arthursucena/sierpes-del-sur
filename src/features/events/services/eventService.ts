@@ -6,6 +6,8 @@ import {
   where,
   type DocumentData,
   type DocumentSnapshot,
+  doc,
+  updateDoc,
 } from 'firebase/firestore';
 
 import { firestore } from '../../../services/firebase/firestore';
@@ -133,4 +135,30 @@ export async function createEvent(input: CreateEventInput): Promise<string> {
   const reference = await addDoc(collection(firestore, 'events'), eventData);
 
   return reference.id;
+}
+
+
+export async function updateEvent(
+  eventId: string,
+  input: CreateEventInput,
+): Promise<void> {
+  const eventData = {
+    title: input.title.trim(),
+    summary: input.summary.trim(),
+    startsAt: input.startsAt,
+    timeZone: input.timeZone || DEFAULT_EVENT_TIME_ZONE,
+    status: input.status,
+    isFlagship: input.isFlagship,
+    description: optionalText(input.description) ?? '',
+    endsAt: optionalText(input.endsAt) ?? '',
+    locationName: optionalText(input.locationName) ?? '',
+    address: optionalText(input.address) ?? '',
+    coverImageUrl: optionalText(input.coverImageUrl) ?? '',
+  };
+
+  if (!eventId.trim() || !eventData.title || !eventData.summary || !eventData.startsAt) {
+    throw new Error('Invalid event update.');
+  }
+
+  await updateDoc(doc(firestore, 'events', eventId), eventData);
 }

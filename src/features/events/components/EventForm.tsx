@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react';
 
-import { createEvent } from '../services/eventService';
-import type { CreateEventInput, EventStatus } from '../types/event';
+import { createEvent, updateEvent } from '../services/eventService';
+import type { CreateEventInput, Event, EventStatus } from '../types/event';
 import { DEFAULT_EVENT_TIME_ZONE } from '../utils/eventDateTime';
 
 interface EventFormProps {
   onCreated: () => Promise<void>;
+  event?: Event;
+  onCancel?: () => void;
 }
 
 interface EventFormState {
@@ -46,14 +48,26 @@ function createSlug(value: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
-export function EventForm({ onCreated }: EventFormProps) {
-  const [form, setForm] = useState<EventFormState>(initialForm);
+export function EventForm({ onCreated, event, onCancel }: EventFormProps) {
+  const [form, setForm] = useState<EventFormState>(() => event ? {
+    title: event.title,
+    slug: event.slug,
+    summary: event.summary,
+    description: event.description ?? '',
+    startsAt: event.startsAt,
+    endsAt: event.endsAt ?? '',
+    locationName: event.locationName ?? '',
+    address: event.address ?? '',
+    coverImageUrl: event.coverImageUrl ?? '',
+    status: event.status,
+    isFlagship: event.isFlagship,
+  } : initialForm);
   const [slugEdited, setSlugEdited] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function handleSubmit(submitEvent: FormEvent<HTMLFormElement>) {
+    submitEvent.preventDefault();
 
     const title = form.title.trim();
     const slug = form.slug.trim();
@@ -83,21 +97,26 @@ export function EventForm({ onCreated }: EventFormProps) {
       setSubmitting(true);
       setError(null);
 
-      await createEvent(input);
-      setForm(initialForm);
-      setSlugEdited(false);
+      if (event) {
+        await updateEvent(event.id, input);
+      } else {
+        await createEvent(input);
+        setForm(initialForm);
+        setSlugEdited(false);
+      }
       await onCreated();
+      if (event) onCancel?.();
     } catch (submitError) {
       console.error('Error creating event:', submitError);
-      setError('No pudimos crear el evento.');
+      setError(event ? 'No pudimos guardar los cambios.' : 'No pudimos crear el evento.');
     } finally {
       setSubmitting(false);
     }
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <div>
+    <form id={event ? "sierpes-event-edit-form" : undefined} className="sierpes-event-form" onSubmit={handleSubmit}>
+      <div className="sierpes-event-form__field">
         <label htmlFor="event-title">Título</label>
         <input
           id="event-title"
@@ -117,7 +136,7 @@ export function EventForm({ onCreated }: EventFormProps) {
         />
       </div>
 
-      <div>
+      <div className="sierpes-event-form__field">
         <label htmlFor="event-slug">Identificador público</label>
         <input
           id="event-slug"
@@ -130,12 +149,12 @@ export function EventForm({ onCreated }: EventFormProps) {
               slug: createSlug(event.target.value),
             }));
           }}
-          disabled={submitting}
+          disabled={submitting || Boolean(event)}
           required
         />
       </div>
 
-      <div>
+      <div className="sierpes-event-form__field">
         <label htmlFor="event-summary">Resumen</label>
         <textarea
           id="event-summary"
@@ -146,7 +165,7 @@ export function EventForm({ onCreated }: EventFormProps) {
         />
       </div>
 
-      <div>
+      <div className="sierpes-event-form__field">
         <label htmlFor="event-description">Descripción</label>
         <textarea
           id="event-description"
@@ -158,7 +177,7 @@ export function EventForm({ onCreated }: EventFormProps) {
         />
       </div>
 
-      <div>
+      <div className="sierpes-event-form__field">
         <label htmlFor="event-starts-at">Inicio</label>
         <input
           id="event-starts-at"
@@ -170,7 +189,7 @@ export function EventForm({ onCreated }: EventFormProps) {
         />
       </div>
 
-      <div>
+      <div className="sierpes-event-form__field">
         <label htmlFor="event-ends-at">Finalización</label>
         <input
           id="event-ends-at"
@@ -181,7 +200,7 @@ export function EventForm({ onCreated }: EventFormProps) {
         />
       </div>
 
-      <div>
+      <div className="sierpes-event-form__field">
         <label htmlFor="event-location">Lugar</label>
         <input
           id="event-location"
@@ -194,7 +213,7 @@ export function EventForm({ onCreated }: EventFormProps) {
         />
       </div>
 
-      <div>
+      <div className="sierpes-event-form__field">
         <label htmlFor="event-address">Dirección</label>
         <input
           id="event-address"
@@ -205,7 +224,7 @@ export function EventForm({ onCreated }: EventFormProps) {
         />
       </div>
 
-      <div>
+      <div className="sierpes-event-form__field">
         <label htmlFor="event-cover">URL de portada</label>
         <input
           id="event-cover"
@@ -218,7 +237,7 @@ export function EventForm({ onCreated }: EventFormProps) {
         />
       </div>
 
-      <div>
+      <div className="sierpes-event-form__field">
         <label htmlFor="event-status">Estado</label>
         <select
           id="event-status"
@@ -238,7 +257,7 @@ export function EventForm({ onCreated }: EventFormProps) {
         </select>
       </div>
 
-      <label>
+      <label className="sierpes-event-form__checkbox">
         <input
           type="checkbox"
           checked={form.isFlagship}
@@ -255,9 +274,16 @@ export function EventForm({ onCreated }: EventFormProps) {
 
       {error && <p className="form-error">{error}</p>}
 
-      <button type="submit" disabled={submitting}>
-        {submitting ? 'Creando...' : 'Crear evento'}
-      </button>
+      <div className={`sierpes-event-form__actions${event ? " sierpes-event-form__actions--modal" : ""}`}>
+        <button type="submit" disabled={submitting}>
+          {submitting ? 'Guardando...' : event ? 'Guardar cambios' : 'Crear evento'}
+        </button>
+        {event && onCancel && (
+          <button type="button" onClick={onCancel} disabled={submitting}>
+            Cancelar
+          </button>
+        )}
+      </div>
     </form>
   );
 }
