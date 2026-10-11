@@ -1,0 +1,326 @@
+/* Rosario Juega Rol — standalone editorial identity */
+.rjr-page {
+  --rjr-ink: #eeeae2;
+  --rjr-muted: #aaa79f;
+  --rjr-accent: #e0b87b;
+  color: var(--rjr-ink);
+  background: #111312;
+  overflow: hidden;
+}
+
+.rjr-page *,
+.rjr-page *::before,
+.rjr-page *::after {
+  box-sizing: border-box;
+}
+
+.rjr-hero {
+  position: relative;
+  min-height: min(790px, 90svh);
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(300px, 0.8fr);
+  align-items: center;
+  gap: 3rem;
+  padding: clamp(5rem, 9vw, 9rem) max(6%, calc((100vw - 1240px) / 2));
+  background:
+    radial-gradient(ellipse at 80% 43%, #55432a50, transparent 42%),
+    radial-gradient(ellipse at 20% 100%, #24352d66, transparent 50%),
+    #111312;
+}
+
+.rjr-hero-content {
+  position: relative;
+  z-index: 1;
+}
+
+.rjr-eyebrow {
+  color: var(--rjr-accent);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.23em;
+  line-height: 1.6;
+}
+
+.rjr-hero h1 {
+  margin: 1.6rem 0 1.5rem;
+  font-size: clamp(4.2rem, 8.4vw, 8.7rem);
+  line-height: 0.93;
+  letter-spacing: -0.075em;
+  font-weight: 650;
+}
+
+.rjr-hero h1 span {
+  display: block;
+  color: var(--rjr-accent);
+}
+
+.rjr-intro {
+  max-width: 550px;
+  color: #c4c2ba;
+  font-size: clamp(1.08rem, 1.7vw, 1.35rem);
+  line-height: 1.75;
+}
+
+.rjr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  margin-top: 2.5rem;
+}
+
+.rjr-primary,
+.rjr-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  padding: 0.95rem 1.35rem;
+  border: 1px solid #b9b1a35c;
+  border-radius: 5px;
+  font-size: 0.92rem;
+  font-weight: 650;
+  text-decoration: none;
+  transition: background 180ms ease, transform 180ms ease;
+}
+
+.rjr-primary {
+  color: #171814;
+  background: var(--rjr-accent);
+  border-color: var(--rjr-accent);
+}
+
+.rjr-secondary {
+  color: var(--rjr-ink);
+  background: #ffffff09;
+}
+
+.rjr-primary:hover,
+.rjr-secondary:hover {
+  transform: translateY(-2px);
+}
+
+.rjr-primary:hover {
+  background: #f0ca91;
+}
+
+.rjr-secondary:hover {
+  background: #ffffff15;
+}
+
+.rjr-art {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+
+.rjr-art-ring {
+  position: absolute;
+  border: 1px solid #c6a16b25;
+  border-radius: 50%;
+}
+
+.rjr-art-ring-outer {
+  inset: 0;
+}
+
+.rjr-art-ring-inner {
+  inset: 12%;
+  border-style: dashed;
+}
+
+.rjr-d20 {
+  width: 57%;
+  filter: drop-shadow(0 15px 45px #d3a46324);
+}
+
+.rjr-d20 svg {
+  width: 100%;
+  stroke: #e0b87b;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.rjr-d20 text {
+  fill: #e0b87b;
+  stroke: none;
+  font-size: 47px;
+  font-family: Georgia, serif;
+}
+
+.rjr-art-caption {
+  position: absolute;
+  bottom: 5%;
+  color: #b7a080;
+  font-size: 0.57rem;
+  letter-spacing: 0.18em;
+  text-align: center;
+}
+
+.rjr-info,
+.rjr-event-section {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: clamp(5rem, 9vw, 9rem) 6%;
+}
+
+.rjr-info {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6rem;
+  border-bottom: 1px solid #ffffff1c;
+}
+
+.rjr-info h2,
+.rjr-event-section h2,
+.rjr-closing h2 {
+  margin: 1rem 0;
+  font-size: clamp(2.5rem, 5vw, 4.8rem);
+  line-height: 1.08;
+  letter-spacing: -0.055em;
+  font-weight: 550;
+}
+
+.rjr-info h2 em,
+.rjr-closing h2 em {
+  color: var(--rjr-accent);
+  font-family: Georgia, serif;
+  font-weight: 400;
+}
+
+.rjr-info-content {
+  align-self: end;
+  color: var(--rjr-muted);
+  font-size: 1.08rem;
+  line-height: 1.85;
+}
+
+.rjr-info-content p + p {
+  margin-top: 1.5rem;
+}
+
+.rjr-section-top {
+  margin-bottom: 2.5rem;
+}
+
+.rjr-event-card {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  overflow: hidden;
+  background: #1d211e;
+  border: 1px solid #ffffff1b;
+  border-radius: 12px;
+}
+
+.rjr-event-cover {
+  width: 100%;
+  height: 100%;
+  min-height: 330px;
+  object-fit: cover;
+}
+
+.rjr-event-details {
+  padding: clamp(2rem, 5vw, 4rem);
+}
+
+.rjr-event-details h3 {
+  margin: 0.8rem 0 1rem;
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  letter-spacing: -0.045em;
+}
+
+.rjr-event-details > p:not(.rjr-eyebrow) {
+  color: var(--rjr-muted);
+  line-height: 1.7;
+}
+
+.rjr-event-details dl {
+  display: grid;
+  gap: 1.2rem;
+  margin: 2rem 0;
+}
+
+.rjr-event-details dt {
+  color: var(--rjr-muted);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+.rjr-event-details dd {
+  margin: 0.3rem 0 0;
+}
+
+.rjr-event-link {
+  margin-top: 0.5rem;
+}
+
+.rjr-message,
+.rjr-empty {
+  padding: 2.5rem;
+  border: 1px solid #ffffff25;
+  border-radius: 12px;
+  background: #1d211e;
+  color: var(--rjr-muted);
+  line-height: 1.7;
+}
+
+.rjr-empty a {
+  color: var(--rjr-accent);
+}
+
+.rjr-closing {
+  padding: 6rem 6%;
+  text-align: center;
+  background: #1b211c;
+}
+
+.rjr-closing h2 {
+  max-width: 700px;
+  margin: 1rem auto 2rem;
+}
+
+@media (max-width: 800px) {
+  .rjr-hero {
+    min-height: auto;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    padding: 5rem 7% 3rem;
+  }
+
+  .rjr-hero h1 {
+    font-size: clamp(3.5rem, 13vw, 6rem);
+  }
+
+  .rjr-art {
+    max-width: 340px;
+    margin: 0 auto;
+  }
+
+  .rjr-info,
+  .rjr-event-card {
+    grid-template-columns: 1fr;
+  }
+
+  .rjr-info {
+    gap: 1.5rem;
+  }
+
+  .rjr-event-cover {
+    min-height: 240px;
+    max-height: 400px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rjr-primary,
+  .rjr-secondary {
+    transition: none;
+  }
+
+  .rjr-primary:hover,
+  .rjr-secondary:hover {
+    transform: none;
+  }
+}
