@@ -12,7 +12,9 @@
     "format:check": "prettier --check .",
     "test:rules": "firebase emulators:exec --only firestore \"vitest run tests/firestore/firestore.rules.test.ts\"",
     "test:functions:integration": "firebase emulators:exec --only firestore \"npm --prefix functions run test:integration\"",
-    "emulators": "node scripts/startEmulators.mjs"
+    "emulators": "node scripts/startEmulators.mjs",
+    "test:unit": "vitest run --exclude '**/.local-backups/**' --exclude '**/.avatar-security-backups/**' --exclude 'functions/lib/**' --exclude 'functions/src/**' --exclude 'functions/test/**/*Service.test.ts' --exclude 'functions/test/**/*Integration.test.ts' --exclude 'tests/firestore/**'",
+    "test:demo": "firebase emulators:exec --project sierpes-del-sur-rules-test --config firebase.events-test.json --only firestore \"FIRESTORE_TEST_PORT=8280 vitest run --exclude '**/.local-backups/**' --exclude '**/.avatar-security-backups/**' --exclude 'functions/lib/**' --exclude 'functions/src/**' --exclude 'tests/firestore/firestore.rules.test.ts' --exclude 'tests/firestore/library.rules.test.ts'\""
   },
   "dependencies": {
     "firebase": "^12.19.0",

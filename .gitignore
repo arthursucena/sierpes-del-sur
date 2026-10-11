@@ -46,3 +46,6 @@ ui-debug.log
 # Local avatar development backups
 /.avatar-frontend-backups/
 /.avatar-security-backups/
+
+# Respaldos locales de desarrollo
+.local-backups/
