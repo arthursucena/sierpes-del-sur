@@ -23,7 +23,18 @@ export function parseAvatarUpload(
 
   const base64: unknown = value.base64;
   const mimeType: unknown = value.mimeType;
-  const expectedVersion: unknown = value.expectedVersion;
+  const rawExpectedVersion: unknown = value.expectedVersion;
+  if (
+    rawExpectedVersion !== null &&
+    typeof rawExpectedVersion !== "string"
+  ) {
+    throw new Error("INVALID_AVATAR_REQUEST");
+  }
+
+  const expectedVersion: string | null =
+    typeof rawExpectedVersion === "string"
+      ? rawExpectedVersion
+      : null;
 
   if (
     typeof base64 !== "string" ||
