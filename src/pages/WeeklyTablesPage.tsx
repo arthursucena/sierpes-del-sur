@@ -227,11 +227,6 @@ export function WeeklyTablesPage() {
                     result?.status === 'pending' &&
                     !result.created && <p>Ya tenés una solicitud pendiente para esta mesa.</p>}
 
-                  {feedbackTableId === weeklyTable.id &&
-                    result?.status === 'pending' &&
-                    result.created && (
-                      <p>Solicitud enviada. Podés seguir el estado aquí o en Mi perfil. Tu lugar queda reservado cuando figure como confirmado.</p>
-                    )}
 
                   {feedbackTableId === weeklyTable.id && result?.status === 'confirmed' && (
                     <p>Tu lugar en esta mesa ya está confirmado.</p>
