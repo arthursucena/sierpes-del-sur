@@ -21,36 +21,9 @@ export function parseAvatarUpload(
     throw new Error("INVALID_AVATAR_REQUEST");
   }
 
-  if (
-    typeof value.base64 !== "string" ||
-    typeof value.mimeType !== "string" ||
-    !(
-      value.expectedVersion === null ||
-      typeof value.expectedVersion === "string"
-    )
-  ) {
-    throw new Error("INVALID_AVATAR_REQUEST");
-  }
-
-  if (
-    value.base64.length === 0 ||
-    value.base64.length > 7_000_000 ||
-    !/^[A-Za-z0-9+/]+={0,2}$/.test(value.base64) ||
-    value.base64.length % 4 !== 0
-  ) {
-    throw new Error("INVALID_AVATAR_REQUEST");
-  }
-
-  if (
-    value.expectedVersion !== null &&
-    !/^[a-f0-9-]{36}$/.test(value.expectedVersion)
-  ) {
-    throw new Error("INVALID_AVATAR_REQUEST");
-  }
-
-  const base64 = value.base64;
-  const mimeType = value.mimeType;
-  const expectedVersion = value.expectedVersion;
+  const base64: unknown = value.base64;
+  const mimeType: unknown = value.mimeType;
+  const expectedVersion: unknown = value.expectedVersion;
 
   if (
     typeof base64 !== "string" ||
@@ -60,11 +33,27 @@ export function parseAvatarUpload(
     throw new Error("INVALID_AVATAR_REQUEST");
   }
 
+  if (
+    base64.length === 0 ||
+    base64.length > 7_000_000 ||
+    !/^[A-Za-z0-9+/]+={0,2}$/.test(base64) ||
+    base64.length % 4 !== 0
+  ) {
+    throw new Error("INVALID_AVATAR_REQUEST");
+  }
+
+  if (
+    expectedVersion !== null &&
+    !/^[a-f0-9-]{36}$/.test(expectedVersion)
+  ) {
+    throw new Error("INVALID_AVATAR_REQUEST");
+  }
+
   const bytes = Buffer.from(base64, "base64");
 
   if (
     bytes.length === 0 ||
-    bytes.toString("base64") !== value.base64
+    bytes.toString("base64") !== base64
   ) {
     throw new Error("INVALID_AVATAR_REQUEST");
   }
