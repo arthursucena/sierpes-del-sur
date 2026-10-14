@@ -86,7 +86,7 @@ export async function createLibraryBookService(
 
     transaction.create(bookRef, {
       searchTokens: buildLibrarySearchIndex(input),
-    titleSort: buildLibraryTitleSort(input.title),
+      titleSort: buildLibraryTitleSort(input.title),
       title: input.title.trim(),
       system: input.system.trim(),
       category: input.category,

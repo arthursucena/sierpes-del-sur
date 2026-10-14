@@ -1,3 +1,4 @@
+import { AuthPageLayout } from '../components/layout/AuthPageLayout';
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 
@@ -50,7 +51,7 @@ export function RegisterPage() {
   }
 
   return (
-    <main className="page-shell">
+    <AuthPageLayout>
       <p className="eyebrow">Miembros</p>
       <h1>Crear cuenta</h1>
       <p className="intro">
@@ -117,6 +118,6 @@ export function RegisterPage() {
       <p>
         ¿Ya tenés una cuenta? <Link to="/ingresar">Ingresar</Link>
       </p>
-    </main>
+    </AuthPageLayout>
   );
 }

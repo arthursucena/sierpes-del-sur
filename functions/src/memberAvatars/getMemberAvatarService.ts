@@ -27,6 +27,9 @@ export async function getMemberAvatarService(
     return null;
   }
 
+  if (process.env.STORAGE_PROVIDER === "supabase" && snapshot.get("provider") !== "supabase") {
+    throw new Error("STORAGE_MIGRATION_REQUIRED");
+  }
   const version = snapshot.get("version");
   const objectPath = snapshot.get("objectPath");
   const contentType = snapshot.get("contentType");

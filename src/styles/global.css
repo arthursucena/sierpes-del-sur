@@ -1,3 +1,5 @@
+@import './theme.css';
+@import './public-pages.css';
 @import './weekly-tables.css';
 @import './admin.css';
 @import './member.css';
@@ -69,24 +71,6 @@ h1 {
   color: #666666;
 }
 
-.site-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2rem;
-  padding: 1.25rem 2rem;
-}
-
-.site-header nav {
-  display: flex;
-  gap: 1.5rem;
-}
-
-.site-header a {
-  color: inherit;
-  text-decoration: none;
-}
-
 .brand {
   font-weight: 700;
 }
@@ -121,22 +105,4 @@ h1 {
 
 .form-error {
   margin: 0;
-}
-
-
-/* Sierpes — official brand identity */
-.site-header .brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  flex-shrink: 0;
-  font-weight: 700;
-  letter-spacing: -0.025em;
-}
-
-.site-header .brand-logo {
-  width: 33px;
-  height: 38px;
-  object-fit: contain;
-  flex-shrink: 0;
 }

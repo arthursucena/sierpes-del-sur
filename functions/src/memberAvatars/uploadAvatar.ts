@@ -19,14 +19,13 @@ export async function uploadAvatar(
     await publishAvatar(memberId, {
       ...saved,
       contentType: "image/webp",
+      ...(process.env.STORAGE_PROVIDER === "supabase" ? {provider: "supabase" as const} : {}),
     }, expectedVersion, version);
   } catch (error) {
     // Publication may have committed even if its response was lost.
     // Preserve the object and its durable intent for reconciliation.
     console.error("AVATAR_PUBLICATION_UNCERTAIN", {
-      memberId,
-      version,
-      error,
+      code: error instanceof Error && error.message === "AVATAR_VERSION_CONFLICT" ? "AVATAR_VERSION_CONFLICT" : "PUBLICATION_UNCERTAIN",
     });
     throw error;
   }

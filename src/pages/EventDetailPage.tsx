@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
+import { EventCalendarButton } from '../features/events/components/EventCalendarButton';
 import { getPublishedEvents } from '../features/events/services/eventService';
 import type { Event } from '../features/events/types/event';
 import { formatEventDateTime } from '../features/events/utils/eventDateTime';
@@ -24,11 +25,7 @@ export function EventDetailPage() {
 
         const event = events.find((item) => item.slug === slug);
 
-        setState(
-          event
-            ? { status: 'ready', event }
-            : { status: 'not-found' },
-        );
+        setState(event ? { status: 'ready', event } : { status: 'not-found' });
       })
       .catch((error: unknown) => {
         console.error('Error loading event details:', error);
@@ -45,7 +42,7 @@ export function EventDetailPage() {
 
   if (state.status === 'loading') {
     return (
-      <main className="page-shell">
+      <main className="page-shell event-detail-page">
         <p role="status">Cargando evento...</p>
       </main>
     );
@@ -53,12 +50,8 @@ export function EventDetailPage() {
 
   if (state.status === 'error' || state.status === 'not-found') {
     return (
-      <main className="page-shell">
-        <h1>
-          {state.status === 'error'
-            ? 'No pudimos cargar el evento'
-            : 'Evento no encontrado'}
-        </h1>
+      <main className="page-shell event-detail-page">
+        <h1>{state.status === 'error' ? 'No pudimos cargar el evento' : 'Evento no encontrado'}</h1>
         <p>
           {state.status === 'error'
             ? 'Intentá nuevamente más tarde.'
@@ -72,7 +65,7 @@ export function EventDetailPage() {
   const { event } = state;
 
   return (
-    <main className="page-shell">
+    <main className="page-shell event-detail-page">
       <Link to="/eventos">← Todos los eventos</Link>
 
       <p className="eyebrow">
@@ -81,6 +74,7 @@ export function EventDetailPage() {
 
       <h1>{event.title}</h1>
       <p className="intro">{event.summary}</p>
+      <EventCalendarButton event={event} />
 
       {event.coverImageUrl && (
         <img
@@ -92,9 +86,7 @@ export function EventDetailPage() {
 
       <section aria-labelledby="event-description-heading">
         <h2 id="event-description-heading">Sobre el evento</h2>
-        <p style={{ whiteSpace: 'pre-line' }}>
-          {event.description || event.summary}
-        </p>
+        <p style={{ whiteSpace: 'pre-line' }}>{event.description || event.summary}</p>
       </section>
 
       <section aria-labelledby="event-information-heading">
@@ -103,13 +95,13 @@ export function EventDetailPage() {
         <dl>
           <div>
             <dt>Inicio</dt>
-            <dd>{formatEventDateTime(event.startsAt)}</dd>
+            <dd>{formatEventDateTime(event.startsAt, event.timeZone)}</dd>
           </div>
 
           {event.endsAt && (
             <div>
               <dt>Finalización</dt>
-              <dd>{formatEventDateTime(event.endsAt)}</dd>
+              <dd>{formatEventDateTime(event.endsAt, event.timeZone)}</dd>
             </div>
           )}
 

@@ -12,6 +12,12 @@ export interface WeeklyTable {
   startsAt: string;
   timeZone: string;
   locationName?: string;
+  synopsis?: string;
+  tone?: string;
+  commitment?: string;
+  requirements?: string;
+  ageGuidance?: string;
+  safetyAgreements?: string;
   capacity: number;
   confirmedCount: number;
   beginnerFriendly: boolean;

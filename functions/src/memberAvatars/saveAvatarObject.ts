@@ -1,3 +1,4 @@
+import {createExternalStorage} from "../storage/externalStorage";
 import {randomUUID} from "node:crypto";
 import {createAvatarUploadStorageClient} from "./avatarUploadStorageClient";
 import {avatarObjectPath} from "./avatarRecord";
@@ -9,6 +10,10 @@ export async function saveAvatarObject(
   version: string = randomUUID(),
 ): Promise<{objectPath: string; version: string; generation: string}> {
   const objectPath = avatarObjectPath(memberId, version);
+  if (process.env.STORAGE_PROVIDER === "supabase") {
+    const metadata = await createExternalStorage().upload(objectPath, image, "image/webp");
+    return {objectPath, version, generation: metadata.generation};
+  }
   const {bucket} = getAvatarStorageConfig();
 
   const file = createAvatarUploadStorageClient().bucket(bucket).file(objectPath);

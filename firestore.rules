@@ -27,6 +27,7 @@ service cloud.firestore {
 
     function hasMemberIdentity() {
       return isEmailVerified()
+        && currentAccount().data.role in ['member', 'admin']
         && currentAccount().data.memberId is string;
     }
 
@@ -59,6 +60,68 @@ service cloud.firestore {
         && request.resource.data.joinedAt.size() > 0;
 
       allow update, delete: if false;
+    }
+
+    function validFavoriteSystem(systems, index) {
+      return systems.size() <= index ||
+        (systems[index] is string && systems[index].size() > 0
+          && systems[index].size() <= 80);
+    }
+
+    function validMemberProfile(data) {
+      return data.keys().hasAll(['publicName', 'bio', 'favoriteSystems', 'visibility'])
+        && data.keys().hasOnly(['publicName', 'bio', 'favoriteSystems', 'visibility'])
+        && data.publicName is string && data.publicName.size() <= 80
+        && data.bio is string && data.bio.size() <= 1000
+        && data.favoriteSystems is list && data.favoriteSystems.size() <= 20
+        && data.favoriteSystems.toSet().size() == data.favoriteSystems.size()
+        && validFavoriteSystem(data.favoriteSystems, 0)
+        && validFavoriteSystem(data.favoriteSystems, 1)
+        && validFavoriteSystem(data.favoriteSystems, 2)
+        && validFavoriteSystem(data.favoriteSystems, 3)
+        && validFavoriteSystem(data.favoriteSystems, 4)
+        && validFavoriteSystem(data.favoriteSystems, 5)
+        && validFavoriteSystem(data.favoriteSystems, 6)
+        && validFavoriteSystem(data.favoriteSystems, 7)
+        && validFavoriteSystem(data.favoriteSystems, 8)
+        && validFavoriteSystem(data.favoriteSystems, 9)
+        && validFavoriteSystem(data.favoriteSystems, 10)
+        && validFavoriteSystem(data.favoriteSystems, 11)
+        && validFavoriteSystem(data.favoriteSystems, 12)
+        && validFavoriteSystem(data.favoriteSystems, 13)
+        && validFavoriteSystem(data.favoriteSystems, 14)
+        && validFavoriteSystem(data.favoriteSystems, 15)
+        && validFavoriteSystem(data.favoriteSystems, 16)
+        && validFavoriteSystem(data.favoriteSystems, 17)
+        && validFavoriteSystem(data.favoriteSystems, 18)
+        && validFavoriteSystem(data.favoriteSystems, 19)
+        && data.visibility is map
+        && data.visibility.keys().hasAll(['profile', 'email', 'memberStatus', 'joinedAt', 'activity', 'eventParticipations', 'weeklyTableAttendances'])
+        && data.visibility.keys().hasOnly(['profile', 'email', 'memberStatus', 'joinedAt', 'activity', 'eventParticipations', 'weeklyTableAttendances'])
+        && data.visibility.profile in ['members', 'private']
+        && data.visibility.email in ['members', 'private']
+        && data.visibility.memberStatus in ['members', 'private']
+        && data.visibility.joinedAt in ['members', 'private']
+        && data.visibility.activity in ['members', 'private']
+        && data.visibility.eventParticipations in ['members', 'private']
+        && data.visibility.weeklyTableAttendances in ['members', 'private']
+        ;
+    }
+
+    match /memberProfiles/{memberId} {
+      // Raw profiles stay private; a directory needs a separate filtered projection.
+      allow get: if isOwnMember(memberId) || isAdmin();
+      allow list: if false;
+      allow create, update: if isOwnMember(memberId)
+        && exists(/databases/$(database)/documents/members/$(memberId))
+        && validMemberProfile(request.resource.data);
+      allow delete: if false;
+    }
+
+    match /memberActivityEvents/{activityId} {
+      allow get, list: if isEmailVerified()
+        && (isAdmin() || isOwnMember(resource.data.memberId));
+      allow write: if false;
     }
 
     match /events/{eventId} {
@@ -195,6 +258,12 @@ service cloud.firestore {
 
       allow create: if isAdmin()
         && request.resource.data.keys().hasOnly([
+          'synopsis',
+          'tone',
+          'commitment',
+          'requirements',
+          'ageGuidance',
+          'safetyAgreements',
           'title',
           'system',
           'gameMasterMemberId',
@@ -207,6 +276,24 @@ service cloud.firestore {
           'beginnerFriendly',
           'status'
         ])
+        && (!request.resource.data.keys().hasAny(['synopsis'])
+          || (request.resource.data.synopsis is string
+            && request.resource.data.synopsis.size() <= 1200))
+        && (!request.resource.data.keys().hasAny(['tone'])
+          || (request.resource.data.tone is string
+            && request.resource.data.tone.size() <= 300))
+        && (!request.resource.data.keys().hasAny(['commitment'])
+          || (request.resource.data.commitment is string
+            && request.resource.data.commitment.size() <= 500))
+        && (!request.resource.data.keys().hasAny(['requirements'])
+          || (request.resource.data.requirements is string
+            && request.resource.data.requirements.size() <= 600))
+        && (!request.resource.data.keys().hasAny(['ageGuidance'])
+          || (request.resource.data.ageGuidance is string
+            && request.resource.data.ageGuidance.size() <= 200))
+        && (!request.resource.data.keys().hasAny(['safetyAgreements'])
+          || (request.resource.data.safetyAgreements is string
+            && request.resource.data.safetyAgreements.size() <= 1000))
         && request.resource.data.title is string
         && request.resource.data.title.size() > 0
         && request.resource.data.system is string

@@ -54,7 +54,7 @@ describe("memberActivityEvent", () => {
       memberId: "member-1",
       weeklyTableId: "table-1",
       reservationId: "reservation-1",
-        aggregateRevision: 1,
+      aggregateRevision: 1,
       actorUid: "member-1",
       subjectSnapshot: {
         title: "Mesa de prueba",
@@ -164,7 +164,7 @@ describe("memberActivityEvent", () => {
       memberId: "member-1",
       eventId: "event-1",
       participationId: "event-1__member-1",
-        aggregateRevision: 1,
+      aggregateRevision: 1,
       roles: ["player"],
       actorUid: "admin-1",
       subjectSnapshot: {

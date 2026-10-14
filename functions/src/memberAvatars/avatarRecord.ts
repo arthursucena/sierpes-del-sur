@@ -3,6 +3,7 @@ export interface AvatarRecord {
   version: string;
   contentType: "image/webp";
   generation?: string;
+  provider?: "supabase";
 }
 
 export function avatarObjectPath(

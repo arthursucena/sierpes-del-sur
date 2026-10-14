@@ -11,7 +11,7 @@ import {
   manageLibraryBooksService,
 } from "../../src/library/manageLibraryBooksService";
 
-const projectId = "sierpes-del-sur";
+const projectId = "demo-sierpes-library-search-test";
 const suffix = randomUUID().replace(/-/g, "");
 const adminUid = `library-test-admin-${suffix}`;
 const memberUid = `library-test-member-${suffix}`;

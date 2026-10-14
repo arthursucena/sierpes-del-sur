@@ -1,6 +1,4 @@
-import { httpsCallable } from 'firebase/functions';
-
-import { firebaseFunctions } from '../../../services/firebase/functions';
+import { readMemberLegajo } from './memberDataRepository';
 import type { ClubRole, MemberStatus } from '../types/member';
 
 export interface MemberLegajoWeeklyTableSubjectSnapshot {
@@ -27,10 +25,7 @@ export interface MemberLegajoEventParticipation {
   subjectSnapshot: MemberLegajoEventSubjectSnapshot;
 }
 
-export type MemberLegajoWeeklyTableReservationStatus =
-  | 'pending'
-  | 'waitlisted'
-  | 'confirmed';
+export type MemberLegajoWeeklyTableReservationStatus = 'pending' | 'waitlisted' | 'confirmed';
 
 export interface MemberLegajoWeeklyTableReservation {
   weeklyTableId: string;
@@ -69,10 +64,6 @@ export interface MemberLegajo {
   weeklyTableAttendances: MemberLegajoWeeklyTableAttendance[];
 }
 
-interface GetMemberLegajoData {
-  memberId: string;
-}
-
 interface GetMemberLegajoResult {
   memberId: unknown;
   displayName: unknown;
@@ -103,11 +94,7 @@ function isMemberStatus(value: unknown): value is MemberStatus {
 function isWeeklyTableReservationStatus(
   value: unknown,
 ): value is MemberLegajoWeeklyTableReservationStatus {
-  return (
-    value === 'pending' ||
-    value === 'waitlisted' ||
-    value === 'confirmed'
-  );
+  return value === 'pending' || value === 'waitlisted' || value === 'confirmed';
 }
 
 function requireString(value: unknown, field: string): string {
@@ -126,10 +113,7 @@ function optionalString(value: unknown, field: string): string | undefined {
   return requireString(value, field);
 }
 
-function requireRecord(
-  value: unknown,
-  field: string,
-): Record<string, unknown> {
+function requireRecord(value: unknown, field: string): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     throw new Error(`Invalid member legajo ${field}`);
   }
@@ -138,37 +122,21 @@ function requireRecord(
 }
 
 function requireIsoWeekday(value: unknown): number {
-  if (
-    typeof value !== 'number' ||
-    !Number.isInteger(value) ||
-    value < 1 ||
-    value > 7
-  ) {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > 7) {
     throw new Error('Invalid member legajo weekly table weekday');
   }
 
   return value;
 }
 
-function parseWeeklyTableSubjectSnapshot(
-  value: unknown,
-): MemberLegajoWeeklyTableSubjectSnapshot {
-  const subject = requireRecord(
-    value,
-    'weekly table subjectSnapshot',
-  );
-  const locationName = optionalString(
-    subject.locationName,
-    'weekly table locationName',
-  );
+function parseWeeklyTableSubjectSnapshot(value: unknown): MemberLegajoWeeklyTableSubjectSnapshot {
+  const subject = requireRecord(value, 'weekly table subjectSnapshot');
+  const locationName = optionalString(subject.locationName, 'weekly table locationName');
 
   return {
     title: requireString(subject.title, 'weekly table title'),
     system: requireString(subject.system, 'weekly table system'),
-    gameMasterName: requireString(
-      subject.gameMasterName,
-      'weekly table gameMasterName',
-    ),
+    gameMasterName: requireString(subject.gameMasterName, 'weekly table gameMasterName'),
     weekday: requireIsoWeekday(subject.weekday),
     startsAt: requireString(subject.startsAt, 'weekly table startsAt'),
     timeZone: requireString(subject.timeZone, 'weekly table timeZone'),
@@ -176,17 +144,9 @@ function parseWeeklyTableSubjectSnapshot(
   };
 }
 
-function parseEventSubjectSnapshot(
-  value: unknown,
-): MemberLegajoEventSubjectSnapshot {
-  const subject = requireRecord(
-    value,
-    'event subjectSnapshot',
-  );
-  const locationName = optionalString(
-    subject.locationName,
-    'event locationName',
-  );
+function parseEventSubjectSnapshot(value: unknown): MemberLegajoEventSubjectSnapshot {
+  const subject = requireRecord(value, 'event subjectSnapshot');
+  const locationName = optionalString(subject.locationName, 'event locationName');
 
   return {
     title: requireString(subject.title, 'event title'),
@@ -196,75 +156,48 @@ function parseEventSubjectSnapshot(
   };
 }
 
-function parseEventParticipations(
-  value: unknown,
-): MemberLegajoEventParticipation[] {
+function parseEventParticipations(value: unknown): MemberLegajoEventParticipation[] {
   if (!Array.isArray(value)) {
     throw new Error('Invalid member legajo eventParticipations');
   }
 
   return value.map((item) => {
-    const record = requireRecord(
-      item,
-      'event participation',
-    );
+    const record = requireRecord(item, 'event participation');
 
     if (
       !Array.isArray(record.roles) ||
       record.roles.length === 0 ||
       !record.roles.every(isClubRole)
     ) {
-      throw new Error(
-        'Invalid member legajo event participation roles',
-      );
+      throw new Error('Invalid member legajo event participation roles');
     }
 
     return {
       eventId: requireString(record.eventId, 'eventId'),
-      participationId: requireString(
-        record.participationId,
-        'participationId',
-      ),
+      participationId: requireString(record.participationId, 'participationId'),
       roles: [...new Set(record.roles)],
-      subjectSnapshot: parseEventSubjectSnapshot(
-        record.subjectSnapshot,
-      ),
+      subjectSnapshot: parseEventSubjectSnapshot(record.subjectSnapshot),
     };
   });
 }
 
-function parseWeeklyTableReservations(
-  value: unknown,
-): MemberLegajoWeeklyTableReservation[] {
+function parseWeeklyTableReservations(value: unknown): MemberLegajoWeeklyTableReservation[] {
   if (!Array.isArray(value)) {
     throw new Error('Invalid member legajo weeklyTableReservations');
   }
 
   return value.map((item) => {
-    const record = requireRecord(
-      item,
-      'weekly table reservation',
-    );
+    const record = requireRecord(item, 'weekly table reservation');
 
     if (!isWeeklyTableReservationStatus(record.status)) {
-      throw new Error(
-        'Invalid member legajo weekly table reservation status',
-      );
+      throw new Error('Invalid member legajo weekly table reservation status');
     }
 
     return {
-      weeklyTableId: requireString(
-        record.weeklyTableId,
-        'weeklyTableId',
-      ),
-      reservationId: requireString(
-        record.reservationId,
-        'reservationId',
-      ),
+      weeklyTableId: requireString(record.weeklyTableId, 'weeklyTableId'),
+      reservationId: requireString(record.reservationId, 'reservationId'),
       status: record.status,
-      subjectSnapshot: parseWeeklyTableSubjectSnapshot(
-        record.subjectSnapshot,
-      ),
+      subjectSnapshot: parseWeeklyTableSubjectSnapshot(record.subjectSnapshot),
     };
   });
 }
@@ -278,84 +211,43 @@ function isWeeklyTableAttendanceSource(
 function parseWeeklyTableAttendanceSubjectSnapshot(
   value: unknown,
 ): MemberLegajoWeeklyTableAttendanceSubjectSnapshot {
-  const subject = requireRecord(
-    value,
-    'weekly table attendance subjectSnapshot',
-  );
+  const subject = requireRecord(value, 'weekly table attendance subjectSnapshot');
 
-  const locationName = optionalString(
-    subject.locationName,
-    'weekly table attendance locationName',
-  );
+  const locationName = optionalString(subject.locationName, 'weekly table attendance locationName');
 
   return {
-    localDate: requireString(
-      subject.localDate,
-      'weekly table attendance localDate',
-    ),
-    title: requireString(
-      subject.title,
-      'weekly table attendance title',
-    ),
-    system: requireString(
-      subject.system,
-      'weekly table attendance system',
-    ),
-    gameMasterName: requireString(
-      subject.gameMasterName,
-      'weekly table attendance gameMasterName',
-    ),
-    startsAt: requireString(
-      subject.startsAt,
-      'weekly table attendance startsAt',
-    ),
-    timeZone: requireString(
-      subject.timeZone,
-      'weekly table attendance timeZone',
-    ),
+    localDate: requireString(subject.localDate, 'weekly table attendance localDate'),
+    title: requireString(subject.title, 'weekly table attendance title'),
+    system: requireString(subject.system, 'weekly table attendance system'),
+    gameMasterName: requireString(subject.gameMasterName, 'weekly table attendance gameMasterName'),
+    startsAt: requireString(subject.startsAt, 'weekly table attendance startsAt'),
+    timeZone: requireString(subject.timeZone, 'weekly table attendance timeZone'),
     ...(locationName ? { locationName } : {}),
   };
 }
 
-function parseWeeklyTableAttendances(
-  value: unknown,
-): MemberLegajoWeeklyTableAttendance[] {
+function parseWeeklyTableAttendances(value: unknown): MemberLegajoWeeklyTableAttendance[] {
   if (!Array.isArray(value)) {
     throw new Error('Invalid member legajo weeklyTableAttendances');
   }
 
   return value.map((item) => {
-    const record = requireRecord(
-      item,
-      'weekly table attendance',
-    );
+    const record = requireRecord(item, 'weekly table attendance');
 
     if (!isWeeklyTableAttendanceSource(record.source)) {
-      throw new Error(
-        'Invalid member legajo weekly table attendance source',
-      );
+      throw new Error('Invalid member legajo weekly table attendance source');
     }
 
     return {
-      weeklyTableId: requireString(
-        record.weeklyTableId,
-        'weekly table attendance weeklyTableId',
-      ),
-      sessionId: requireString(
-        record.sessionId,
-        'weekly table attendance sessionId',
-      ),
+      weeklyTableId: requireString(record.weeklyTableId, 'weekly table attendance weeklyTableId'),
+      sessionId: requireString(record.sessionId, 'weekly table attendance sessionId'),
       source: record.source,
-      subjectSnapshot: parseWeeklyTableAttendanceSubjectSnapshot(
-        record.subjectSnapshot,
-      ),
+      subjectSnapshot: parseWeeklyTableAttendanceSubjectSnapshot(record.subjectSnapshot),
     };
   });
 }
 
-function parseMemberLegajo(
-  data: GetMemberLegajoResult,
-): MemberLegajo {
+function parseMemberLegajo(data: GetMemberLegajoResult): MemberLegajo {
   if (!isMemberStatus(data.status)) {
     throw new Error('Invalid member legajo status');
   }
@@ -366,46 +258,18 @@ function parseMemberLegajo(
     email: requireString(data.email, 'email'),
     status: data.status,
     joinedAt: requireString(data.joinedAt, 'joinedAt'),
-    eventParticipations: parseEventParticipations(
-      data.eventParticipations,
-    ),
-    weeklyTableReservations: parseWeeklyTableReservations(
-      data.weeklyTableReservations,
-    ),
-    weeklyTableAttendances: parseWeeklyTableAttendances(
-      data.weeklyTableAttendances,
-    ),
+    eventParticipations: parseEventParticipations(data.eventParticipations),
+    weeklyTableReservations: parseWeeklyTableReservations(data.weeklyTableReservations),
+    weeklyTableAttendances: parseWeeklyTableAttendances(data.weeklyTableAttendances),
   };
 }
 
 export async function getMyMemberLegajo(): Promise<MemberLegajo> {
-  const callable = httpsCallable<void, GetMemberLegajoResult>(
-    firebaseFunctions,
-    'getMyMemberLegajo',
-  );
-
-  const result = await callable();
-
-  return parseMemberLegajo(result.data);
+  return parseMemberLegajo(await readMemberLegajo());
 }
 
-export async function getMemberLegajo(
-  memberId: string,
-): Promise<MemberLegajo> {
-  const normalizedMemberId = memberId.trim();
-
-  if (!normalizedMemberId) {
-    throw new Error('A memberId is required');
-  }
-
-  const callable = httpsCallable<
-    GetMemberLegajoData,
-    GetMemberLegajoResult
-  >(firebaseFunctions, 'getMemberLegajo');
-
-  const result = await callable({
-    memberId: normalizedMemberId,
-  });
-
-  return parseMemberLegajo(result.data);
+export async function getMemberLegajo(memberId: string): Promise<MemberLegajo> {
+  const id = memberId.trim();
+  if (!id) throw new Error('A memberId is required');
+  return parseMemberLegajo(await readMemberLegajo(id));
 }

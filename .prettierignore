@@ -4,3 +4,7 @@ coverage
 .firebase
 package-lock.json
 functions/lib/
+
+# Generated compact Drive catalog metadata.
+public/data/drive-library-catalog.json
+functions/src/library/driveCatalog.json

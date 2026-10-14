@@ -8,6 +8,12 @@ export interface WeeklyTableUpdate {
   startsAt: string;
   timeZone: string;
   locationName?: string;
+  synopsis?: string;
+  tone?: string;
+  commitment?: string;
+  requirements?: string;
+  ageGuidance?: string;
+  safetyAgreements?: string;
   capacity: number;
   beginnerFriendly: boolean;
   status: WeeklyTableUpdateStatus;
@@ -15,6 +21,31 @@ export interface WeeklyTableUpdate {
 
 export interface WeeklyTableUpdateState {
   confirmedCount: number;
+}
+
+export const descriptionLimits = {
+  synopsis: 1200, tone: 300, commitment: 500,
+  requirements: 600, ageGuidance: 200, safetyAgreements: 1000,
+} as const;
+
+/**
+ * Validates descriptions and preserves empty values for clearing.
+ * @param {Record<string, unknown>} value Proposed description fields.
+ * @return {Partial<WeeklyTableUpdate>} Validated text fields.
+ */
+export function validateTableDescription(
+  value: Record<string, unknown>,
+): Partial<WeeklyTableUpdate> {
+  return Object.fromEntries(Object.entries(descriptionLimits).flatMap(
+    ([key, limit]) => {
+      const text = value[key];
+      if (text === undefined) return [];
+      if (typeof text !== "string" || text.trim().length > limit) {
+        throw new Error("INVALID_WEEKLY_TABLE_DESCRIPTION");
+      }
+      return [[key, text.trim()]];
+    },
+  ));
 }
 
 const LOCAL_TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -94,6 +125,7 @@ export function validateWeeklyTableUpdate(
   }
 
   return {
+    ...validateTableDescription({...update}),
     title,
     system,
     gameMasterName,

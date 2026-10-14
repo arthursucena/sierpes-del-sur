@@ -1,11 +1,11 @@
 /* Nosotros — identidad editorial */
 
 .about-page {
-  --about-bg: #111312;
-  --about-surface: #191c19;
-  --about-text: #eeeae2;
+  --about-bg: #101214;
+  --about-surface: #171a1e;
+  --about-text: #efefef;
   --about-muted: #b8b6ad;
-  --about-accent: #e0b87b;
+  --about-accent: #aeaeae;
   color: var(--about-text);
   background: var(--about-bg);
   overflow: clip;
@@ -40,7 +40,7 @@
 .about-page h2 em,
 .about-page h1 em {
   color: var(--about-accent);
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: Georgia, 'Times New Roman', serif;
   font-weight: 400;
 }
 
@@ -51,9 +51,8 @@
   min-height: min(850px, 90svh);
   padding-block: clamp(6rem, 11vw, 11rem);
   background:
-    radial-gradient(ellipse at 80% 35%, #65503448, transparent 46%),
-    radial-gradient(ellipse at 15% 95%, #2b40374d, transparent 52%),
-    var(--about-bg);
+    radial-gradient(ellipse at 80% 35%, #4c4c4c48, transparent 46%),
+    radial-gradient(ellipse at 15% 95%, #2f343c4d, transparent 52%), var(--about-bg);
 }
 
 .about-hero .about-container {
@@ -100,27 +99,13 @@
   color: var(--about-accent);
 }
 
-.about-introduction,
 .about-history,
-.about-community,
 .about-ending {
   padding-block: clamp(5rem, 10vw, 10rem);
 }
 
-.about-introduction {
-  background: var(--about-surface);
-}
 
-.about-introduction-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-  align-items: end;
-  gap: clamp(3rem, 7vw, 8rem);
-}
-
-.about-introduction h2,
 .about-history h2,
-.about-community h2,
 .about-ending h2 {
   margin: 1.5rem 0 0;
   font-size: clamp(2.6rem, 4.7vw, 4.9rem);
@@ -129,18 +114,10 @@
   letter-spacing: -0.05em;
 }
 
-.about-introduction-copy {
-  color: #d0cdc4;
-  font-size: 1.08rem;
-  line-height: 1.9;
-}
 
-.about-introduction-copy p {
-  margin: 0 0 1.4rem;
-}
 
 .about-history {
-  background: #141714;
+  background: #131518;
 }
 
 .about-history-heading {
@@ -161,14 +138,8 @@
   bottom: 2rem;
   left: 34%;
   width: 1px;
-  background: linear-gradient(
-    to bottom,
-    transparent,
-    #c5a37385 8%,
-    #c5a37385 92%,
-    transparent
-  );
-  content: "";
+  background: linear-gradient(to bottom, transparent, #9c9c9c85 8%, #9c9c9c85 92%, transparent);
+  content: '';
 }
 
 .about-milestone {
@@ -190,8 +161,8 @@
   height: 10px;
   border: 1px solid var(--about-accent);
   border-radius: 50%;
-  background: #141714;
-  content: "";
+  background: #131518;
+  content: '';
   transform: translateX(-4.5px);
 }
 
@@ -229,37 +200,12 @@
   line-height: 1.85;
 }
 
-.about-history-note {
-  max-width: 650px;
-  margin: 5rem 0 0;
-  color: #a6a398;
-  font-size: 0.85rem;
-  line-height: 1.8;
-}
 
-.about-community {
-  background:
-    radial-gradient(ellipse at 85% 80%, #5b462d33, transparent 55%),
-    var(--about-surface);
-}
 
-.about-community h2 {
-  max-width: 1000px;
-}
-
-.about-community .about-container > p:last-child {
-  max-width: 590px;
-  margin-top: 2.5rem;
-  color: var(--about-muted);
-  font-size: 1.15rem;
-  line-height: 1.85;
-}
 
 .about-ending {
   text-align: center;
-  background:
-    radial-gradient(ellipse at 50% 100%, #66503342, transparent 65%),
-    var(--about-bg);
+  background: radial-gradient(ellipse at 50% 100%, #4d4d4d42, transparent 65%), var(--about-bg);
 }
 
 .about-ending h2 {
@@ -275,16 +221,18 @@
   padding: 1rem 1.4rem;
   border: 1px solid var(--about-accent);
   border-radius: 4px;
-  color: #171814;
+  color: #161616;
   background: var(--about-accent);
   font-size: 0.95rem;
   font-weight: 650;
   text-decoration: none;
-  transition: background 180ms ease, transform 180ms ease;
+  transition:
+    background 180ms ease,
+    transform 180ms ease;
 }
 
 .about-action:hover {
-  background: #f0ca91;
+  background: #efefef;
   transform: translateY(-2px);
 }
 
@@ -307,10 +255,6 @@
     font-size: clamp(3.2rem, 11.5vw, 5.5rem);
   }
 
-  .about-introduction-grid {
-    grid-template-columns: 1fr;
-    gap: 2rem;
-  }
 
   .about-timeline::before,
   .about-milestone::before {
@@ -330,9 +274,6 @@
     padding-left: 0;
   }
 
-  .about-history-note {
-    margin-top: 3rem;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -345,7 +286,6 @@
     transform: none;
   }
 }
-
 
 /* Nosotros — cronología animada */
 

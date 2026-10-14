@@ -98,6 +98,7 @@ export async function publishAvatar(
 
       transaction.create(deletionRef, {
         memberId,
+        ...(snapshot.get("provider") === "supabase" ? {provider: "supabase"} : {}),
         version: currentVersion,
         ...(hasGeneration ? {generation: rawGeneration} : {}),
         status: hasGeneration ?

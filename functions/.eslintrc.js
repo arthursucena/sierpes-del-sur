@@ -25,6 +25,21 @@ module.exports = {
     "@typescript-eslint",
     "import",
   ],
+  overrides: [{
+    files: ["**/*.ts"],
+    rules: {
+      // TypeScript supplies parameter and return types. Document behavior,
+      // permissions and invariants rather than duplicating every signature.
+      "require-jsdoc": "off",
+      "valid-jsdoc": "off",
+      "max-len": ["error", {
+        code: 100,
+        ignoreUrls: true,
+        ignoreStrings: true,
+        ignoreTemplateLiterals: true,
+      }],
+    },
+  }],
   rules: {
     "quotes": ["error", "double"],
     "import/no-unresolved": 0,

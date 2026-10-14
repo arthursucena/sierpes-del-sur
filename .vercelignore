@@ -1,0 +1,14 @@
+node_modules/
+dist/
+functions/node_modules/
+functions/lib/
+functions/test/
+functions/scripts/
+.emulator-data/
+.firebase/
+.local-backups/
+.avatar-frontend-backups/
+.avatar-security-backups/
+.env*
+*.log
+*.backup-*

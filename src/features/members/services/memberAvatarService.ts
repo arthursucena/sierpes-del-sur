@@ -1,4 +1,5 @@
-import { httpsCallable } from 'firebase/functions';
+import { uploadFile } from '../../../services/storageUpload';
+import { httpsCallable } from '../../../services/firebase/callable';
 import { firebaseFunctions } from '../../../services/firebase/functions';
 
 export interface MemberAvatar {
@@ -9,8 +10,7 @@ export interface MemberAvatar {
 
 const getCallable = httpsCallable<{ memberId: string }, unknown>(firebaseFunctions, 'getMemberAvatar');
 const uploadCallable = httpsCallable<{
-  base64: string;
-  mimeType: string;
+  uploadId: string;
   expectedVersion: string | null;
 }, unknown>(firebaseFunctions, 'uploadMyAvatar');
 
@@ -35,7 +35,10 @@ export async function uploadMyAvatar(
   mimeType: string,
   expectedVersion: string | null,
 ): Promise<string> {
-  const { data } = await uploadCallable({ base64, mimeType, expectedVersion });
+  const decoded = atob(base64);
+  const bytes = Uint8Array.from(decoded, char => char.charCodeAt(0));
+  const uploadId = await uploadFile(new Blob([bytes], {type: mimeType}), 'avatar');
+  const { data } = await uploadCallable({ uploadId, expectedVersion });
   if (!isRecord(data) || typeof data.version !== 'string' ||
       !/^[a-f0-9-]{36}$/.test(data.version)) {
     throw new Error('Invalid upload response');

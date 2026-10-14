@@ -24,8 +24,8 @@ export function RosarioJuegaRolPage() {
           </h1>
 
           <p className="rjr-intro">
-            Un punto de encuentro para quienes viven historias,
-            descubren mundos y comparten la pasión por los juegos de rol.
+            Un punto de encuentro para quienes viven historias, descubren mundos y comparten la
+            pasión por los juegos de rol.
           </p>
 
           <div className="rjr-actions">
@@ -38,17 +38,10 @@ export function RosarioJuegaRolPage() {
           </div>
         </div>
 
-        <div className="rjr-art" aria-hidden="true">
-          <div className="rjr-art-ring rjr-art-ring-outer" />
-          <div className="rjr-art-ring rjr-art-ring-inner" />
-          <div className="rjr-d20">
-            <svg viewBox="0 0 240 260" fill="none">
-              <path d="M120 12 220 73v114l-100 61L20 187V73L120 12Z" />
-              <path d="m120 12-54 88 54 115 54-115-54-88ZM20 73l46 27-46 87 100 28 100-28-46-87 46-27M66 100h108M120 215v33" />
-              <text x="120" y="147" textAnchor="middle">20</text>
-            </svg>
-          </div>
-          <span className="rjr-art-caption">LAS MEJORES HISTORIAS SE JUEGAN JUNTOS</span>
+        <div className="rjr-art">
+          <img className="rjr-logo" src="/images/rosario-juega-rol-logo-transparente.png"
+            alt="Rosario Juega Rol — 20 aniversario, Rol… for ever"
+            width={1254} height={1254} />
         </div>
       </section>
 
@@ -62,12 +55,12 @@ export function RosarioJuegaRolPage() {
 
         <div className="rjr-info-content">
           <p>
-            Rosario Juega Rol celebra el juego compartido, la imaginación
-            y las historias que nacen alrededor de una mesa.
+            Rosario Juega Rol celebra el juego compartido, la imaginación y las historias que nacen
+            alrededor de una mesa.
           </p>
           <p>
-            Desde tu primera aventura hasta tu próxima gran campaña:
-            el punto de partida es encontrarnos.
+            Desde tu primera aventura hasta tu próxima gran campaña: el punto de partida es
+            encontrarnos.
           </p>
         </div>
       </section>
@@ -81,7 +74,9 @@ export function RosarioJuegaRolPage() {
         </div>
 
         {loading && (
-          <p className="rjr-message" role="status">Consultando información...</p>
+          <p className="rjr-message" role="status">
+            Consultando información...
+          </p>
         )}
 
         {!loading && error && (
@@ -93,12 +88,7 @@ export function RosarioJuegaRolPage() {
         {!loading && !error && event && (
           <article className="rjr-event-card">
             {event.coverImageUrl && (
-              <img
-                className="rjr-event-cover"
-                src={event.coverImageUrl}
-                alt=""
-                loading="lazy"
-              />
+              <img className="rjr-event-cover" src={event.coverImageUrl} alt="" loading="lazy" />
             )}
             <div className="rjr-event-details">
               <p className="rjr-eyebrow">EDICIÓN PUBLICADA</p>
@@ -107,7 +97,7 @@ export function RosarioJuegaRolPage() {
               <dl>
                 <div>
                   <dt>Fecha y hora</dt>
-                  <dd>{formatEventDateTime(event.startsAt)}</dd>
+                  <dd>{formatEventDateTime(event.startsAt, event.timeZone)}</dd>
                 </div>
                 {event.locationName && (
                   <div>
@@ -142,7 +132,9 @@ export function RosarioJuegaRolPage() {
 
       <section className="rjr-closing">
         <p className="rjr-eyebrow">SIERPES DEL SUR</p>
-        <h2>Tu próxima historia <em>empieza acá.</em></h2>
+        <h2>
+          Tu próxima historia <em>empieza acá.</em>
+        </h2>
         <Link to="/eventos" className="rjr-secondary">
           Ver todos los encuentros ↗
         </Link>

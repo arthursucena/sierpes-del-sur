@@ -6,7 +6,7 @@ import {
   type DocumentData,
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
-import { httpsCallable } from 'firebase/functions';
+import { httpsCallable } from '../../../services/firebase/callable';
 
 import { firestore } from '../../../services/firebase/firestore';
 import { firebaseFunctions } from '../../../services/firebase/functions';

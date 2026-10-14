@@ -37,7 +37,27 @@ export function isLocalEventDateTime(value: string): boolean {
   );
 }
 
-export function formatEventDateTime(value: string): string {
+export function isOffsetEventDateTime(value: string): boolean {
+  return (
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) &&
+    isLocalEventDateTime(value.slice(0, 16)) &&
+    !Number.isNaN(new Date(value).getTime())
+  );
+}
+
+export function formatEventDateTime(value: string, timeZone = DEFAULT_EVENT_TIME_ZONE): string {
+  if (isOffsetEventDateTime(value)) {
+    try {
+      return new Intl.DateTimeFormat('es-AR', {
+        dateStyle: 'long',
+        timeStyle: 'short',
+        hourCycle: 'h23',
+        timeZone,
+      }).format(new Date(value));
+    } catch {
+      return value;
+    }
+  }
   const match = LOCAL_DATE_TIME_PATTERN.exec(value);
 
   if (!match || !isLocalEventDateTime(value)) {

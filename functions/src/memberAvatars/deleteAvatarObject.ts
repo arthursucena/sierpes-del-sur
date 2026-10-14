@@ -1,3 +1,4 @@
+import {createExternalStorage} from "../storage/externalStorage";
 import {getStorage} from "firebase-admin/storage";
 import {avatarObjectPath} from "./avatarRecord";
 import {getAvatarStorageConfig} from "./avatarStorageConfig";
@@ -18,6 +19,10 @@ export async function deleteAvatarObject(
     throw new Error("INVALID_AVATAR_OBJECT_GENERATION");
   }
 
+  if (process.env.STORAGE_PROVIDER === "supabase") {
+    await createExternalStorage().remove(objectPath, generation);
+    return;
+  }
   const {bucket} = getAvatarStorageConfig();
 
   await getStorage()

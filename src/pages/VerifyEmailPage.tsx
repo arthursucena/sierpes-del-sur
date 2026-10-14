@@ -1,3 +1,4 @@
+import { AuthPageLayout } from '../components/layout/AuthPageLayout';
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 
@@ -70,7 +71,7 @@ export function VerifyEmailPage() {
   }
 
   return (
-    <main className="page-shell">
+    <AuthPageLayout>
       <p className="eyebrow">Verificación de cuenta</p>
       <h1>Verificá tu correo</h1>
 
@@ -106,6 +107,6 @@ export function VerifyEmailPage() {
       <button type="button" onClick={() => void signOutCurrentUser()}>
         Cerrar sesión
       </button>
-    </main>
+    </AuthPageLayout>
   );
 }

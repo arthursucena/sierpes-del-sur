@@ -459,7 +459,8 @@ describe("projectMemberLegajo causal ordering", () => {
   });
 });
 
-describe("projectMemberLegajo invariants", () => {  it("rejects roles-updated without an active recorded participation", () => {
+describe("projectMemberLegajo invariants", () => {
+  it("rejects roles-updated without an active recorded participation", () => {
     const activities: ProjectableMemberActivity[] = [
       {
         activityEventId: "updated",
@@ -721,7 +722,6 @@ describe("projectMemberLegajo invariants", () => {  it("rejects roles-updated wi
 
     expect(forward).toEqual(reversed);
   });
-
 });
 
 describe("projectMemberLegajo weekly table attendance", () => {

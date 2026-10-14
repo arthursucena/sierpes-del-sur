@@ -1,9 +1,4 @@
-export type LibraryCategory =
-  | 'reglamento'
-  | 'aventura'
-  | 'escenario'
-  | 'suplemento'
-  | 'otro';
+export type LibraryCategory = 'reglamento' | 'aventura' | 'escenario' | 'suplemento' | 'otro';
 
 export type LibraryAccess = 'catalog' | 'public' | 'members';
 
@@ -19,4 +14,5 @@ export interface LibraryBook {
   officialUrl: string | null;
   access: LibraryAccess;
   hasPdf: boolean;
+  source?: { provider: 'google-drive'; fileId: string; collectionPath?: string };
 }

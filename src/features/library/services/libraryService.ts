@@ -44,8 +44,9 @@ function parseBook(id: string, data: Record<string, unknown>): LibraryBook {
       typeof data.pdf === 'object' &&
       data.pdf !== null &&
       !Array.isArray(data.pdf) &&
-      (data.pdf as Record<string, unknown>).path ===
-        `libraryBooks/${id}/source.pdf`,
+      ((data.pdf as Record<string, unknown>).path === `libraryBooks/${id}/source.pdf` ||
+        ((data.pdf as Record<string, unknown>).provider === 'supabase' &&
+         new RegExp(`^libraryBooks/${id}/[a-f0-9-]{36}\\.pdf$`).test(String((data.pdf as Record<string, unknown>).path)))),
   };
 }
 

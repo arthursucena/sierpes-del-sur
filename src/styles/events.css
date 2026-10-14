@@ -2,14 +2,14 @@
 
 .sierpes-events-page {
   min-height: 100vh;
-  background: #f3f0e9;
-  color: #19201c;
+  background: #efefef;
+  color: #191c20;
 }
 
 .sierpes-events-header {
   padding: clamp(85px, 10vw, 145px) clamp(28px, 7vw, 120px);
-  background: #18231c;
-  color: #f4f0e7;
+  background: #1a1d21;
+  color: #efefef;
 }
 
 .sierpes-events-kicker,
@@ -17,12 +17,12 @@
 .sierpes-event-label {
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: .17em;
+  letter-spacing: 0.17em;
 }
 
 .sierpes-events-kicker {
   margin: 0 0 35px;
-  color: #d6bf9c;
+  color: #b9b9b9;
 }
 
 .sierpes-events-header h1 {
@@ -31,11 +31,11 @@
   font-size: clamp(48px, 7vw, 105px);
   line-height: 1.07;
   font-weight: 600;
-  letter-spacing: -.065em;
+  letter-spacing: -0.065em;
 }
 
 .sierpes-events-header h1 em {
-  color: #e1c8a5;
+  color: #efefef;
   font-family: Georgia, 'Times New Roman', serif;
   font-weight: 400;
 }
@@ -43,7 +43,7 @@
 .sierpes-events-header > p:last-child {
   max-width: 570px;
   margin: 35px 0 0;
-  color: #c8cec4;
+  color: #c7c9cb;
   font-size: clamp(17px, 1.5vw, 20px);
   line-height: 1.75;
 }
@@ -60,7 +60,7 @@
 
 .sierpes-events-section-heading > p {
   margin: 0 0 18px;
-  color: #627264;
+  color: #66696e;
 }
 
 .sierpes-events-section-heading h2 {
@@ -68,122 +68,175 @@
   font-size: clamp(38px, 4.8vw, 70px);
   font-weight: 600;
   line-height: 1.12;
-  letter-spacing: -.055em;
+  letter-spacing: -0.055em;
 }
 
 .sierpes-events-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 32px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
 }
-
 .sierpes-event-card {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
   min-width: 0;
   overflow: hidden;
-  background: #fffefa;
-  border: 1px solid #dddcd2;
+  border: 1px solid #d8dcdf;
+  border-radius: 16px;
+  background: #ffffff;
 }
-
 .sierpes-event-image {
-  aspect-ratio: 16 / 9;
+  grid-column: 1 / -1;
+  height: clamp(180px, 26vw, 320px);
   overflow: hidden;
-  background: #dce0d7;
+  background: #242a31;
 }
-
 .sierpes-event-image img {
-  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-
+.sierpes-event-date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 32px 12px;
+  color: #f4f5f6;
+  background: #1c232a;
+  text-align: center;
+}
+.sierpes-event-date__weekday,
+.sierpes-event-date__month {
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.sierpes-event-date__weekday {
+  color: #a8b1b8;
+}
+.sierpes-event-date strong {
+  margin: 12px 0 4px;
+  font-size: 56px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.06em;
+}
+.sierpes-event-date__year {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid #ffffff28;
+  font-size: 12px;
+  color: #a8b1b8;
+}
 .sierpes-event-card-content {
-  padding: clamp(26px, 3vw, 45px);
+  min-width: 0;
+  padding: clamp(24px, 3vw, 38px);
 }
-
 .sierpes-event-label {
-  margin: 0 0 23px;
-  color: #627264;
+  margin: 0 0 14px;
+  color: #69737b;
+  font-size: 10px;
 }
-
 .sierpes-event-card h3 {
   margin: 0;
-  font-size: clamp(29px, 3vw, 45px);
-  line-height: 1.13;
-  letter-spacing: -.045em;
+  font-size: clamp(24px, 2.7vw, 36px);
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  color: #192028;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
-
-.sierpes-event-summary,
-.sierpes-event-description {
-  color: #606b61;
-  line-height: 1.75;
+.sierpes-event-summary {
+  max-width: 65ch;
+  margin: 16px 0 24px;
+  color: #656e76;
+  font-size: 14px;
+  line-height: 1.65;
   overflow-wrap: anywhere;
 }
-
-.sierpes-event-summary {
-  margin: 20px 0 30px;
-  font-size: 17px;
-}
-
-.sierpes-event-description {
-  margin: 28px 0 0;
-  white-space: pre-line;
-}
-
 .sierpes-event-details {
   display: grid;
-  gap: 16px;
-  margin: 0;
-  padding-top: 23px;
-  border-top: 1px solid #dce0d7;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 24px;
+  padding: 20px 0 0;
+  border-top: 1px solid #e2e5e7;
+  margin: 0 0 26px;
 }
-
 .sierpes-event-details div {
-  display: grid;
-  grid-template-columns: 90px minmax(0, 1fr);
-  gap: 16px;
-}
-
-.sierpes-event-details dt {
-  color: #758074;
-  font-size: 13px;
-}
-
-.sierpes-event-details dd {
   min-width: 0;
+}
+.sierpes-event-details dt {
+  margin-bottom: 6px;
+  font-size: 11px;
+  color: #7b838a;
+}
+.sierpes-event-details dd {
   margin: 0;
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.5;
+  color: #252e35;
   overflow-wrap: anywhere;
 }
-
-.sierpes-featured-event .sierpes-event-card {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.sierpes-event-card-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 11px 20px;
+  border: 1px solid #252d35;
+  border-radius: 5px;
+  color: #ffffff;
+  background: #252d35;
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+  transition: background-color 160ms ease;
 }
-
-.sierpes-featured-event .sierpes-event-image {
-  height: 100%;
-  aspect-ratio: auto;
+.sierpes-event-card-link:hover {
+  background: #3a4650;
 }
-
-.sierpes-featured-event .sierpes-event-card:not(:has(.sierpes-event-image)) {
-  display: block;
+.sierpes-event-card-link:focus-visible {
+  outline: 2px solid #566c7c;
+  outline-offset: 4px;
+}
+@media (max-width: 600px) {
+  .sierpes-event-card {
+    grid-template-columns: 1fr;
+  }
+  .sierpes-event-date {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 18px 24px;
+  }
+  .sierpes-event-date strong {
+    margin: 0;
+    font-size: 34px;
+  }
+  .sierpes-event-date__year {
+    margin: 0 0 0 auto;
+    padding: 0;
+    border: 0;
+  }
+  .sierpes-event-details {
+    grid-template-columns: 1fr;
+  }
+  .sierpes-event-card-link {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sierpes-event-card-link {
+    transition: none;
+  }
 }
 
 .sierpes-events-empty,
 .sierpes-events-message {
   padding: 35px 0;
-  color: #606b61;
+  color: #626569;
   font-size: 18px;
   line-height: 1.7;
-}
-
-@media (max-width: 800px) {
-  .sierpes-events-grid,
-  .sierpes-featured-event .sierpes-event-card {
-    grid-template-columns: 1fr;
-  }
-
-  .sierpes-featured-event .sierpes-event-image {
-    aspect-ratio: 16 / 9;
-  }
 }

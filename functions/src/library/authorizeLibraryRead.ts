@@ -8,7 +8,7 @@ export interface LibraryReadAuthorization {
 export async function authorizeLibraryRead(
   db: Firestore,
   input: LibraryReadAuthorization,
-): Promise<{path: string}> {
+): Promise<{path: string; provider?: "supabase"; generation?: string}> {
   const {bookId, uid} = input;
 
   if (!/^[A-Za-z0-9_-]{1,150}$/.test(bookId)) {
@@ -32,12 +32,15 @@ export async function authorizeLibraryRead(
 
   if (!pdf || typeof pdf !== "object" ||
       typeof pdf.path !== "string" ||
-      pdf.path !== `libraryBooks/${bookId}/source.pdf`) {
+      (pdf.path !== `libraryBooks/${bookId}/source.pdf` &&
+       !(pdf.provider === "supabase" && new RegExp(`^libraryBooks/${bookId}/[a-f0-9-]{36}\\.pdf$`).test(pdf.path)))) {
     throw new Error("PDF_NOT_AVAILABLE");
   }
 
+  const result = {path: pdf.path, ...(pdf.provider === "supabase" ? {provider: "supabase" as const, generation: String(pdf.generation)} : {})};
+
   if (access === "public") {
-    return {path: pdf.path};
+    return result;
   }
 
   if (!uid) {
@@ -53,7 +56,7 @@ export async function authorizeLibraryRead(
   const role = account.get("role");
 
   if (role === "admin") {
-    return {path: pdf.path};
+    return result;
   }
 
   if (role !== "member") {
@@ -72,5 +75,5 @@ export async function authorizeLibraryRead(
     throw new Error("MEMBER_ACCESS_REQUIRED");
   }
 
-  return {path: pdf.path};
+  return result;
 }

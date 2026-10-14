@@ -10,6 +10,7 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+functions/lib/
 *.local
 
 # Editor directories and files
@@ -49,3 +50,5 @@ ui-debug.log
 
 # Respaldos locales de desarrollo
 .local-backups/
+.vercel
+.env*

@@ -1,3 +1,4 @@
+import { normalizeTableDescription } from '../utils/tableDescription';
 import {
   addDoc,
   collection,
@@ -96,6 +97,7 @@ function parseWeeklyTable(snapshot: DocumentSnapshot<DocumentData>): WeeklyTable
   const locationName = optionalText(data.locationName);
 
   return {
+    ...normalizeTableDescription(data),
     id: snapshot.id,
     title: data.title.trim(),
     system: data.system.trim(),
@@ -152,6 +154,7 @@ export async function createWeeklyTable(input: CreateWeeklyTableInput): Promise<
   const locationName = optionalText(input.locationName);
 
   const reference = await addDoc(collection(firestore, 'weeklyTables'), {
+    ...normalizeTableDescription(input),
     title: input.title.trim(),
     system: input.system.trim(),
     gameMasterName: input.gameMasterName.trim(),

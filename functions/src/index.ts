@@ -105,3 +105,7 @@ export {attachLibraryPdf} from "./library/attachLibraryPdfCallable";
 export {readLibraryPdf} from "./library/readLibraryPdfHttp";
 
 export {createMerchProduct} from "./merchandise/createMerchProductCallable";
+
+export {campaignWorkspace} from "./campaigns/campaignCallable";
+
+export {getDriveLibraryReader} from "./library/getDriveLibraryReaderCallable";

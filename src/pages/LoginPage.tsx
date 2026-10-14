@@ -1,9 +1,20 @@
-import { useState, type FormEvent } from 'react';
+import { AuthPageLayout } from '../components/layout/AuthPageLayout';
+import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 
 import { useAccount } from '../features/auth/hooks/useAccount';
 import { useAuth } from '../features/auth/hooks/useAuth';
 import { signIn } from '../features/auth/services/authService';
+import {
+  finishMemberEntry,
+  requestMemberEntry,
+  useMemberEntry,
+} from '../features/members/utils/memberEntryTransition';
+const MemberEntryLoader = lazy(() =>
+  import('../features/members/components/MemberEntryLoader').then((module) => ({
+    default: module.MemberEntryLoader,
+  })),
+);
 
 interface LocationState {
   from?: {
@@ -11,9 +22,7 @@ interface LocationState {
   };
 }
 
-function getDefaultDestination(
-  role: 'visitor' | 'member' | 'admin' | undefined,
-): string {
+function getDefaultDestination(role: 'visitor' | 'member' | 'admin' | undefined): string {
   if (role === 'admin') {
     return '/admin';
   }
@@ -32,6 +41,21 @@ export function LoginPage() {
   const location = useLocation();
   const navigate = useNavigate();
 
+  const memberEntry = useMemberEntry();
+  const [entryFinished, setEntryFinished] = useState(false);
+
+  useEffect(() => {
+    if (!user || memberEntry !== user.uid || entryFinished) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setEntryFinished(true);
+      finishMemberEntry(user.uid);
+    }, 15000);
+
+    return () => window.clearTimeout(timer);
+  }, [user, memberEntry, entryFinished]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -48,6 +72,10 @@ export function LoginPage() {
 
     try {
       const credential = await signIn(email.trim(), password);
+
+      if (credential.user.emailVerified) {
+        requestMemberEntry(credential.user.uid);
+      }
 
       if (!credential.user.emailVerified) {
         navigate('/verificar-correo', {
@@ -69,19 +97,55 @@ export function LoginPage() {
   }
 
   if (user && (accountLoading || (account && account.uid !== user.uid))) {
+    if (memberEntry === user.uid) {
+      return (
+        <Suspense
+          fallback={
+            <main className="auth-page">
+              <p role="status">Preparando tu entrada...</p>
+            </main>
+          }
+        >
+          <MemberEntryLoader
+            onComplete={() => {
+              setEntryFinished(true);
+              finishMemberEntry(user.uid);
+            }}
+          />
+        </Suspense>
+      );
+    }
     return <main className="page-shell">Verificando tu cuenta...</main>;
+  }
+
+  if (user && memberEntry === user.uid && !entryFinished) {
+    return (
+      <Suspense
+        fallback={
+          <main className="auth-page">
+            <p role="status">Preparando tu entrada...</p>
+          </main>
+        }
+      >
+        <MemberEntryLoader
+          onComplete={() => {
+            setEntryFinished(true);
+            finishMemberEntry(user.uid);
+          }}
+        />
+      </Suspense>
+    );
   }
 
   if (user) {
     const currentAccount = account?.uid === user.uid ? account : null;
-    const destination =
-      requestedDestination ?? getDefaultDestination(currentAccount?.role);
+    const destination = requestedDestination ?? getDefaultDestination(currentAccount?.role);
 
     return <Navigate to={destination} replace />;
   }
 
   return (
-    <main className="page-shell">
+    <AuthPageLayout>
       <section className="auth-panel">
         <p className="eyebrow">Sierpes del Sur</p>
         <h1>Ingresar</h1>
@@ -125,6 +189,6 @@ export function LoginPage() {
           ¿Todavía no tenés una cuenta? <Link to="/registro">Crear cuenta</Link>
         </p>
       </section>
-    </main>
+    </AuthPageLayout>
   );
 }

@@ -18,7 +18,7 @@ beforeAll(async () => {
     projectId: PROJECT_ID,
     firestore: {
       host: '127.0.0.1',
-      port: 8280,
+      port: Number(process.env.FIRESTORE_TEST_PORT ?? 8280),
       rules: readFileSync('firestore.rules', 'utf8'),
     },
   });
@@ -29,7 +29,7 @@ afterEach(async () => {
 });
 
 afterAll(async () => {
-  await testEnvironment.cleanup();
+  await testEnvironment?.cleanup();
 });
 
 async function seedData() {

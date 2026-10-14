@@ -17,7 +17,6 @@ const sessionSnapshot = {
 };
 
 describe("weeklyTableAttendance", () => {
-
   it("reconoce solamente fuentes de presencia soportadas", () => {
     expect(isWeeklyTableAttendanceSource("manual")).toBe(true);
     expect(isWeeklyTableAttendanceSource("rfid")).toBe(true);

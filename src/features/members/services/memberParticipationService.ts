@@ -1,4 +1,4 @@
-import { httpsCallable } from 'firebase/functions';
+import { httpsCallable } from '../../../services/firebase/callable';
 
 import { firebaseFunctions } from '../../../services/firebase/functions';
 import type { ClubRole } from '../types/member';

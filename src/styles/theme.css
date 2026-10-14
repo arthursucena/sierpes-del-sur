@@ -1,0 +1,10 @@
+/* Shared interface palette: charcoal, graphite, white and cool gray. */
+:root {
+  --interface-canvas: #16181c;
+  --interface-surface: #24282f;
+  --interface-panel: #f8f8f9;
+  --interface-ink: #1e2126;
+  --interface-border: #d0d3d8;
+  --interface-field: #e7effc;
+  --interface-focus: #7793bc;
+}

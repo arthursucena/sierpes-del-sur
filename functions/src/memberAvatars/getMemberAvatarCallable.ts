@@ -51,6 +51,10 @@ export async function handleGetMemberAvatar(
       memberId: (data as {memberId: string}).memberId,
     });
   } catch (error) {
+    if (error instanceof HttpsError) throw error;
+    if (error instanceof Error && error.message === "STORAGE_MIGRATION_REQUIRED") {
+      throw new HttpsError("unavailable", "La foto anterior necesita migrarse al almacenamiento externo.");
+    }
     const code = error instanceof Error ? error.message : "";
 
     switch (code) {

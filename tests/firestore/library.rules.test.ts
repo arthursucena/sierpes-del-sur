@@ -25,7 +25,7 @@ beforeAll(async () => {
     projectId,
     firestore: {
       host: '127.0.0.1',
-      port: 8080,
+      port: Number(process.env.FIRESTORE_TEST_PORT ?? 8080),
       rules: readFileSync('firestore.rules', 'utf8'),
     },
   });

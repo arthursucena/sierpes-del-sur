@@ -5,7 +5,7 @@
 .library-hero {
   padding: clamp(4rem, 9vw, 8rem) clamp(1.5rem, 5vw, 5rem);
   background: linear-gradient(135deg, #11151c 0%, #222032 55%, #12171b 100%);
-  color: #f5f2eb;
+  color: #f0f0f0;
   border-radius: 1.25rem;
 }
 
@@ -56,6 +56,8 @@
 }
 
 .library-book {
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   border: 1px solid #e5e6e9;
   border-radius: 1rem;
@@ -68,7 +70,7 @@
   place-items: center;
   overflow: hidden;
   background: linear-gradient(145deg, #242838, #11141c);
-  color: #d4c3a1;
+  color: #bbbbbb;
   font-size: 4rem;
 }
 
@@ -79,6 +81,9 @@
 }
 
 .library-book__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   padding: 1.25rem;
 }
 
@@ -124,7 +129,6 @@
   }
 }
 
-
 .library-read-button {
   display: block;
   width: 100%;
@@ -146,11 +150,24 @@
 .library-reader {
   position: fixed;
   inset: 0;
-  z-index: 1000;
-  display: flex;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
   flex-direction: column;
   background: #11151c;
-  color: #f5f2eb;
+  color: #f0f0f0;
+}
+
+.library-reader[open] {
+  display: flex;
+}
+
+.library-reader::backdrop {
+  background: #11151c;
 }
 
 .library-reader__header {
@@ -222,4 +239,39 @@
   .library-reader__content {
     padding: 0.75rem;
   }
+}
+
+.library-result-count {
+  margin: 18px 0 24px;
+  font-size: 13px;
+  color: #626b76;
+}
+.library-import-status {
+  margin: 20px 0;
+  padding: 20px;
+  border: 1px solid #4a5360;
+  border-radius: 8px;
+  background: #252d37;
+  color: #eef1f5;
+}
+.library-import-status p {
+  max-width: 75ch;
+  line-height: 1.6;
+  font-size: 13px;
+  color: #b8c2ce;
+}
+.library-import-status a {
+  color: #d2e1f5;
+  text-underline-offset: 3px;
+}
+
+.library-book__collection {
+  color: #68717c;
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.library-book__body .library-read-button {
+  margin-top: auto;
 }

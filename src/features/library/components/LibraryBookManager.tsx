@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { httpsCallable } from 'firebase/functions';
-import { ref, uploadBytesResumable } from 'firebase/storage';
-import { firebaseStorage } from '../../../services/firebase/storage';
+import { httpsCallable } from '../../../services/firebase/callable';
+import { uploadFile } from '../../../services/storageUpload';
 import { firebaseFunctions } from '../../../services/firebase/functions';
 import type { LibraryAccess, LibraryCategory } from '../types/library';
 
@@ -33,8 +32,8 @@ const manage = httpsCallable<
 >(firebaseFunctions, 'manageLibraryBooks');
 
 const attachLibraryPdf = httpsCallable<
-  { bookId: string },
-  { attached: boolean; size: number }
+  { bookId: string; uploadId: string },
+  { attached: boolean; size: number; path: string }
 >(firebaseFunctions, 'attachLibraryPdf');
 
 export function LibraryBookManager() {
@@ -147,9 +146,9 @@ export function LibraryBookManager() {
     if (
       !pdfFile.name.toLowerCase().endsWith('.pdf') ||
       pdfFile.size === 0 ||
-      pdfFile.size > 200 * 1024 * 1024
+      pdfFile.size > 50 * 1024 * 1024
     ) {
-      setError('Seleccioná un PDF válido de hasta 200 MB.');
+      setError('Seleccioná un PDF válido de hasta 50 MB.');
       return;
     }
 
@@ -160,38 +159,15 @@ export function LibraryBookManager() {
     setUploadMessage(null);
 
     try {
-      const storageRef = ref(
-        firebaseStorage,
-        `libraryBooks/${editing.id}/source.pdf`,
-      );
-
-      const task = uploadBytesResumable(storageRef, pdfFile, {
-        contentType: 'application/pdf',
-      });
-
-      await new Promise<void>((resolve, reject) => {
-        task.on(
-          'state_changed',
-          (snapshot) => {
-            setUploadProgress(
-              Math.round(
-                (snapshot.bytesTransferred / snapshot.totalBytes) * 100,
-              ),
-            );
-          },
-          reject,
-          resolve,
-        );
-      });
-
-      const result = await attachLibraryPdf({ bookId: editing.id });
+      const uploadId = await uploadFile(new Blob([pdfFile], {type: 'application/pdf'}), 'pdf', setUploadProgress, editing.id);
+      const result = await attachLibraryPdf({ bookId: editing.id, uploadId });
 
       setEditing((current) =>
         current && current.id === editing.id
           ? {
               ...current,
               pdf: {
-                path: `libraryBooks/${editing.id}/source.pdf`,
+                path: result.data.path,
                 size: result.data.size,
                 contentType: 'application/pdf',
               },

@@ -1,10 +1,10 @@
 /* Rosario Juega Rol — standalone editorial identity */
 .rjr-page {
-  --rjr-ink: #eeeae2;
+  --rjr-ink: #efefef;
   --rjr-muted: #aaa79f;
-  --rjr-accent: #e0b87b;
+  --rjr-accent: #aeaeae;
   color: var(--rjr-ink);
-  background: #111312;
+  background: #101214;
   overflow: hidden;
 }
 
@@ -23,9 +23,8 @@
   gap: 3rem;
   padding: clamp(5rem, 9vw, 9rem) max(6%, calc((100vw - 1240px) / 2));
   background:
-    radial-gradient(ellipse at 80% 43%, #55432a50, transparent 42%),
-    radial-gradient(ellipse at 20% 100%, #24352d66, transparent 50%),
-    #111312;
+    radial-gradient(ellipse at 80% 43%, #40404050, transparent 42%),
+    radial-gradient(ellipse at 20% 100%, #272c3266, transparent 50%), #101214;
 }
 
 .rjr-hero-content {
@@ -75,16 +74,18 @@
   justify-content: center;
   gap: 1.5rem;
   padding: 0.95rem 1.35rem;
-  border: 1px solid #b9b1a35c;
+  border: 1px solid #aeaeae5c;
   border-radius: 5px;
   font-size: 0.92rem;
   font-weight: 650;
   text-decoration: none;
-  transition: background 180ms ease, transform 180ms ease;
+  transition:
+    background 180ms ease,
+    transform 180ms ease;
 }
 
 .rjr-primary {
-  color: #171814;
+  color: #161616;
   background: var(--rjr-accent);
   border-color: var(--rjr-accent);
 }
@@ -100,7 +101,7 @@
 }
 
 .rjr-primary:hover {
-  background: #f0ca91;
+  background: #efefef;
 }
 
 .rjr-secondary:hover {
@@ -115,48 +116,13 @@
   place-items: center;
 }
 
-.rjr-art-ring {
-  position: absolute;
-  border: 1px solid #c6a16b25;
-  border-radius: 50%;
-}
-
-.rjr-art-ring-outer {
-  inset: 0;
-}
-
-.rjr-art-ring-inner {
-  inset: 12%;
-  border-style: dashed;
-}
-
-.rjr-d20 {
-  width: 57%;
-  filter: drop-shadow(0 15px 45px #d3a46324);
-}
-
-.rjr-d20 svg {
+.rjr-logo {
+  display: block;
   width: 100%;
-  stroke: #e0b87b;
-  stroke-width: 2;
-  stroke-linejoin: round;
+  height: auto;
+  object-fit: contain;
 }
 
-.rjr-d20 text {
-  fill: #e0b87b;
-  stroke: none;
-  font-size: 47px;
-  font-family: Georgia, serif;
-}
-
-.rjr-art-caption {
-  position: absolute;
-  bottom: 5%;
-  color: #b7a080;
-  font-size: 0.57rem;
-  letter-spacing: 0.18em;
-  text-align: center;
-}
 
 .rjr-info,
 .rjr-event-section {
@@ -208,7 +174,7 @@
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   overflow: hidden;
-  background: #1d211e;
+  background: #1b1e23;
   border: 1px solid #ffffff1b;
   border-radius: 12px;
 }
@@ -261,7 +227,7 @@
   padding: 2.5rem;
   border: 1px solid #ffffff25;
   border-radius: 12px;
-  background: #1d211e;
+  background: #1b1e23;
   color: var(--rjr-muted);
   line-height: 1.7;
 }
@@ -273,7 +239,7 @@
 .rjr-closing {
   padding: 6rem 6%;
   text-align: center;
-  background: #1b211c;
+  background: #1a1d22;
 }
 
 .rjr-closing h2 {

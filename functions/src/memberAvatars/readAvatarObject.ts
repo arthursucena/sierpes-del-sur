@@ -1,3 +1,4 @@
+import {createExternalStorage} from "../storage/externalStorage";
 import {getStorage} from "firebase-admin/storage";
 import {avatarObjectPath} from "./avatarRecord";
 import {getAvatarStorageConfig} from "./avatarStorageConfig";
@@ -15,6 +16,12 @@ export async function readAvatarObject(
     throw new Error("INVALID_AVATAR_RECORD");
   }
 
+  if (process.env.STORAGE_PROVIDER === "supabase") {
+    const store = createExternalStorage();
+    const metadata = await store.info(objectPath);
+    if (metadata.contentType !== "image/webp") throw new Error("INVALID_AVATAR_OBJECT");
+    return store.read(objectPath, MAX_AVATAR_BYTES, metadata.generation);
+  }
   const {bucket} = getAvatarStorageConfig();
   const file = getStorage().bucket(bucket).file(objectPath);
 

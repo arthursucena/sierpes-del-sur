@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { useAuth } from '../hooks/useAuth';
-import { linkCurrentAccount } from '../services/accountLinkService';
-import { getAccount } from '../services/accountService';
 import type { AccountLinkStatus, AuthenticatedUser } from '../types/auth';
 import { AccountContext } from './AccountContext';
 
@@ -53,9 +51,13 @@ export function AccountProvider({ children }: AccountProviderProps) {
         setLinkStatus('ready');
 
         const expectedUid = user.uid;
+        const { getAccount } = await import('../services/accountService');
+        if (!active) return;
         let accountRecord = await getAccount(expectedUid);
 
         if (!accountRecord) {
+          const { linkCurrentAccount } = await import('../services/accountLinkService');
+          if (!active) return;
           const linkingStatus = await linkCurrentAccount();
 
           if (!active) {
@@ -64,10 +66,7 @@ export function AccountProvider({ children }: AccountProviderProps) {
 
           setLinkStatus(linkingStatus);
 
-          if (
-            linkingStatus !== 'linked' &&
-            linkingStatus !== 'visitor-created'
-          ) {
+          if (linkingStatus !== 'linked' && linkingStatus !== 'visitor-created') {
             setAccount(null);
             return;
           }

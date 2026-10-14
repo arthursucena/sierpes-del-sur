@@ -1,13 +1,42 @@
+import { isUpcomingEvent } from '../features/events/utils/eventCalendar';
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 
 import { usePublishedEvents } from '../features/events/hooks/usePublishedEvents';
-import { formatEventDateTime } from '../features/events/utils/eventDateTime';
+import {
+  DEFAULT_EVENT_TIME_ZONE,
+  isLocalEventDateTime,
+  isOffsetEventDateTime,
+  formatEventDateTime,
+} from '../features/events/utils/eventDateTime';
 import type { Event } from '../features/events/types/event';
 
 import '../styles/events.css';
 
 function EventCard({ event }: { event: Event }) {
+  const date = isLocalEventDateTime(event.startsAt)
+    ? new Date(`${event.startsAt}:00Z`)
+    : isOffsetEventDateTime(event.startsAt)
+      ? new Date(event.startsAt)
+      : null;
+  let dateParts: Intl.DateTimeFormatPart[] = [];
+  if (date) {
+    try {
+      dateParts = new Intl.DateTimeFormat('es-AR', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        weekday: 'short',
+        timeZone: isLocalEventDateTime(event.startsAt)
+          ? 'UTC'
+          : event.timeZone || DEFAULT_EVENT_TIME_ZONE,
+      }).formatToParts(date);
+    } catch {
+      /* The full date remains available if the event timezone is invalid. */
+    }
+  }
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    dateParts.find((entry) => entry.type === type)?.value;
   return (
     <article className="sierpes-event-card">
       {event.coverImageUrl && (
@@ -16,9 +45,21 @@ function EventCard({ event }: { event: Event }) {
         </div>
       )}
 
+      <div className="sierpes-event-date" aria-hidden="true">
+        {dateParts.length > 0 ? (
+          <>
+            <span className="sierpes-event-date__weekday">{part('weekday')}</span>
+            <strong>{part('day')}</strong>
+            <span className="sierpes-event-date__month">{part('month')}</span>
+            <span className="sierpes-event-date__year">{part('year')}</span>
+          </>
+        ) : (
+          <span>EVENTO</span>
+        )}
+      </div>
       <div className="sierpes-event-card-content">
         <p className="sierpes-event-label">
-          {event.isFlagship ? 'EVENTO PRINCIPAL' : 'SIERPES DEL SUR'}
+          {event.isFlagship ? 'EVENTO PRINCIPAL' : 'ENCUENTRO DEL CLUB'}
         </p>
 
         <h3>{event.title}</h3>
@@ -27,7 +68,7 @@ function EventCard({ event }: { event: Event }) {
         <dl className="sierpes-event-details">
           <div>
             <dt>Cuándo</dt>
-            <dd>{formatEventDateTime(event.startsAt)}</dd>
+            <dd>{formatEventDateTime(event.startsAt, event.timeZone)}</dd>
           </div>
 
           {event.locationName && (
@@ -45,16 +86,8 @@ function EventCard({ event }: { event: Event }) {
           )}
         </dl>
 
-        {event.description && (
-          <p className="sierpes-event-description">
-            {event.description}
-          </p>
-        )}
-        <Link
-          className="sierpes-event-card-link"
-          to={`/eventos/${encodeURIComponent(event.slug)}`}
-        >
-          Ver detalles ↗
+        <Link className="sierpes-event-card-link" to={`/eventos/${encodeURIComponent(event.slug)}`}>
+          Ver el encuentro
         </Link>
       </div>
     </article>
@@ -66,26 +99,15 @@ function compareEvents(a: Event, b: Event) {
 }
 
 export function EventsPage() {
-  const { events, loading, error } = usePublishedEvents();
+  const { events, loading, error, retry } = usePublishedEvents();
 
   const { upcoming, past } = useMemo(() => {
     const now = new Date();
-    const localNow = new Intl.DateTimeFormat('sv-SE', {
-      timeZone: 'America/Argentina/Cordoba',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-    }).format(now).replace(' ', 'T');
-
     const upcomingEvents = events
-      .filter((event) => event.startsAt >= localNow)
+      .filter((event) => isUpcomingEvent(event, now))
       .sort(compareEvents);
-
     const pastEvents = events
-      .filter((event) => event.startsAt < localNow)
+      .filter((event) => !isUpcomingEvent(event, now))
       .sort((a, b) => compareEvents(b, a));
 
     return { upcoming: upcomingEvents, past: pastEvents };
@@ -97,13 +119,13 @@ export function EventsPage() {
   return (
     <main className="sierpes-events-page">
       <header className="sierpes-events-header">
-        <p className="sierpes-events-kicker">
-          SIERPES DEL SUR / ROSARIO
-        </p>
-        <h1>Historias que se viven <em>juntos.</em></h1>
+        <p className="sierpes-events-kicker">SIERPES DEL SUR / ROSARIO</p>
+        <h1>
+          Encuentros <em>del club.</em>
+        </h1>
         <p>
-          Encuentros, jornadas y experiencias para compartir
-          nuestra pasión por los juegos de rol.
+          Jornadas y partidas organizadas por Sierpes del Sur. Consultá las fechas y la información
+          de cada encuentro.
         </p>
       </header>
 
@@ -118,6 +140,12 @@ export function EventsPage() {
           <p className="sierpes-events-message" role="alert">
             {error}
           </p>
+        )}
+
+        {!loading && error && (
+          <button className="club-retry" type="button" onClick={retry}>
+            Volver a intentar
+          </button>
         )}
 
         {!loading && !error && (

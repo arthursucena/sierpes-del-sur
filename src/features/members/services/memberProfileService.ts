@@ -1,4 +1,5 @@
-import { httpsCallable } from 'firebase/functions';
+import { readMyMemberProfile, saveMyMemberProfile } from './memberDataRepository';
+import { httpsCallable } from '../../../services/firebase/callable';
 
 import { firebaseFunctions } from '../../../services/firebase/functions';
 
@@ -14,10 +15,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function parseOptionalString(
-  value: unknown,
-  fieldName: string,
-): string | undefined {
+function parseOptionalString(value: unknown, fieldName: string): string | undefined {
   if (value === undefined) {
     return undefined;
   }
@@ -167,26 +165,12 @@ function parseMyMemberProfile(value: unknown): MyMemberProfile {
   };
 }
 
-const getMyMemberProfileCallable = httpsCallable<void, unknown>(
-  firebaseFunctions,
-  'getMyMemberProfile',
-);
-
 export async function getMyMemberProfile(): Promise<MyMemberProfile> {
-  const result = await getMyMemberProfileCallable();
-
-  return parseMyMemberProfile(result.data);
+  return parseMyMemberProfile(await readMyMemberProfile());
 }
-
-
-const updateMyMemberProfileCallable = httpsCallable<
-  { profile: MemberSocialProfile },
-  unknown
->(firebaseFunctions, 'updateMyMemberProfile');
 
 export async function updateMyMemberProfile(
   profile: MemberSocialProfile,
 ): Promise<MyMemberProfile> {
-  const result = await updateMyMemberProfileCallable({ profile });
-  return parseMyMemberProfile(result.data);
+  return parseMyMemberProfile(await saveMyMemberProfile(profile));
 }

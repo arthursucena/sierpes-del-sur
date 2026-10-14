@@ -1,3 +1,5 @@
+import { normalizeSearchText } from '../utils/searchText';
+import { getDriveCatalog } from '../features/library/services/driveCatalogService';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { subscribeToPublicLibraryBooks } from '../features/library/services/libraryService';
 import type { LibraryBook } from '../features/library/types/library';
@@ -27,20 +29,51 @@ export function LibraryPage() {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   useEffect(() => {
+    let active = true;
+    let localBooks: LibraryBook[] = [];
+    let importedBooks: LibraryBook[] = [];
+    let localReady = false;
+    let importedReady = false;
+    const update = () => {
+      if (!active) return;
+      setBooks(
+        [
+          ...new Map([...importedBooks, ...localBooks].map((book) => [book.id, book])).values(),
+        ].sort((a, b) => a.title.localeCompare(b.title, 'es')),
+      );
+      if (localReady && importedReady) setLoading(false);
+    };
     const unsubscribe = subscribeToPublicLibraryBooks(
       (records) => {
-        setBooks(records);
-        setError(false);
-        setLoading(false);
+        localBooks = records;
+        localReady = true;
+        update();
       },
-      (loadError) => {
-        console.error('Error loading library:', loadError);
-        setError(true);
-        setLoading(false);
+      () => {
+        if (active) {
+          localReady = true;
+          setError(true);
+          update();
+        }
       },
     );
-
-    return unsubscribe;
+    void getDriveCatalog()
+      .then((records) => {
+        importedBooks = records;
+        importedReady = true;
+        update();
+      })
+      .catch(() => {
+        if (active) {
+          importedReady = true;
+          setError(true);
+          update();
+        }
+      });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, []);
 
   const systems = useMemo(
@@ -49,13 +82,13 @@ export function LibraryPage() {
   );
 
   const filteredBooks = useMemo(() => {
-    const term = search.trim().toLocaleLowerCase('es');
+    const term = normalizeSearchText(search);
 
     return books.filter((book) => {
       const matchesSystem = system === 'todos' || book.system === system;
-      const searchable = [book.title, book.system, book.author, book.description]
-        .join(' ')
-        .toLocaleLowerCase('es');
+      const searchable = normalizeSearchText(
+        [book.title, book.system, book.author, book.description].join(' '),
+      );
 
       return matchesSystem && searchable.includes(term);
     });
@@ -66,10 +99,7 @@ export function LibraryPage() {
       <header className="library-hero">
         <p className="eyebrow">SIERPES DEL SUR / ARCHIVO DE MUNDOS</p>
         <h1>Biblioteca</h1>
-        <p>
-          Cada libro abre una puerta. Explorá reglamentos, aventuras
-          y universos para tus próximas partidas.
-        </p>
+        <p>Reglamentos y aventuras para tus partidas. Buscá por título, autor o sistema.</p>
       </header>
 
       <section className="library-content" aria-label="Catálogo de biblioteca">
@@ -89,23 +119,33 @@ export function LibraryPage() {
 
           <label>
             <span>Sistema de rol</span>
-            <select value={system} onChange={(event) => {
+            <select
+              value={system}
+              onChange={(event) => {
                 setSystem(event.target.value);
                 setVisibleCount(PAGE_SIZE);
-              }}>
+              }}
+            >
               <option value="todos">Todos los sistemas</option>
               {systems.map((item) => (
-                <option key={item} value={item}>{item}</option>
+                <option key={item} value={item}>
+                  {item}
+                </option>
               ))}
             </select>
           </label>
         </div>
 
+        {!loading && (
+          <p className="library-result-count" aria-live="polite">
+            {filteredBooks.length.toLocaleString('es-AR')} materiales
+          </p>
+        )}
         {loading && <p role="status">Explorando el archivo...</p>}
 
         {!loading && error && (
           <p className="form-error" role="alert">
-            No pudimos cargar la biblioteca. Intentá nuevamente más tarde.
+            No pudimos cargar una parte de la biblioteca. Intentá nuevamente más tarde.
           </p>
         )}
 
@@ -116,24 +156,25 @@ export function LibraryPage() {
           </div>
         )}
 
-        {!loading && !error && books.length > 0 && filteredBooks.length === 0 && (
+        {!loading && books.length > 0 && filteredBooks.length === 0 && (
           <p>No encontramos materiales con esos filtros.</p>
         )}
 
-        {!loading && !error && filteredBooks.length > 0 && (
+        {!loading && filteredBooks.length > 0 && (
           <div className="library-grid">
             {filteredBooks.slice(0, visibleCount).map((book) => (
               <article className="library-book" key={book.id}>
-                <div className="library-book__cover">
-                  {book.coverUrl ? (
+                {book.coverUrl && (
+                  <div className="library-book__cover">
                     <img src={book.coverUrl} alt={book.title} loading="lazy" />
-                  ) : (
-                    <span aria-hidden="true">✦</span>
-                  )}
-                </div>
+                  </div>
+                )}
                 <div className="library-book__body">
                   <p className="library-book__system">{book.system || 'Rol'}</p>
                   <h2>{book.title}</h2>
+                  {book.source?.collectionPath && (
+                    <p className="library-book__collection">{book.source.collectionPath}</p>
+                  )}
                   <p className="library-book__category">
                     {categoryLabels[book.category]}
                     {book.access === 'members' ? ' · Para socios' : ''}
@@ -158,7 +199,7 @@ export function LibraryPage() {
             ))}
           </div>
         )}
-        {!loading && !error && filteredBooks.length > visibleCount && (
+        {!loading && filteredBooks.length > visibleCount && (
           <div className="library-load-more">
             <button
               type="button"
@@ -172,10 +213,7 @@ export function LibraryPage() {
       </section>
       {readingBook && (
         <Suspense fallback={<p role="status">Preparando lector...</p>}>
-          <LibraryPdfReader
-            book={readingBook}
-            onClose={() => setReadingBook(null)}
-          />
+          <LibraryPdfReader book={readingBook} onClose={() => setReadingBook(null)} />
         </Suspense>
       )}
     </main>

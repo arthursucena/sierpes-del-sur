@@ -1,7 +1,8 @@
-import { Suspense } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import {
   AboutPage,
+  CampaignWorkspace,
   AdminPage,
   EventDetailPage,
   EventsPage,
@@ -19,81 +20,109 @@ import {
   WeeklyTablesPage,
 } from './lazyPages';
 
-
+import { AppLayout } from '../components/layout/AppLayout';
 import { PublicLayout } from '../components/layout/PublicLayout';
+import { MemberSpaceLayout } from '../components/layout/MemberSpaceLayout';
 import { AdminRoute } from '../features/auth/components/AdminRoute';
 import { ProtectedRoute } from '../features/auth/components/ProtectedRoute';
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+function withPageSuspense(page: ReactNode) {
+  return <Suspense fallback={<p role="status">Cargando página...</p>}>{page}</Suspense>;
+}
 
 export const router = createBrowserRouter([
   {
-    element: <PublicLayout />,
+    element: <AppLayout />,
     children: [
-      { path: '/', element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <HomePage /> </Suspense> ) },
-      { path: '/nosotros', element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <AboutPage /> </Suspense> ) },
-      { path: '/rosario-juega-rol', element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <RosarioJuegaRolPage /> </Suspense> ) },
-      { path: '/eventos', element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <EventsPage /> </Suspense> ) },
-      { path: '/eventos/:slug', element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <EventDetailPage /> </Suspense> ) },
-      { path: '/mesas', element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <WeeklyTablesPage /> </Suspense> ) },
-      { path: '/biblioteca', element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <LibraryPage /> </Suspense> ) },
-      { path: '/merch', element: <Navigate to="/tienda" replace /> },
-      { path: '/tienda', element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <MerchandisePage /> </Suspense> ) },
+      {
+        element: <PublicLayout />,
+        children: [
+          {
+            path: '/',
+            element: withPageSuspense(<HomePage />),
+          },
+          {
+            path: '/nosotros',
+            element: withPageSuspense(<AboutPage />),
+          },
+          {
+            path: '/rosario-juega-rol',
+            element: withPageSuspense(<RosarioJuegaRolPage />),
+          },
+          {
+            path: '/eventos',
+            element: withPageSuspense(<EventsPage />),
+          },
+          {
+            path: '/eventos/:slug',
+            element: withPageSuspense(<EventDetailPage />),
+          },
+          {
+            path: '/mesas',
+            element: withPageSuspense(<WeeklyTablesPage />),
+          },
+          {
+            path: '/biblioteca',
+            element: withPageSuspense(<LibraryPage />),
+          },
+          { path: '/merch', element: <Navigate to="/tienda" replace /> },
+          {
+            path: '/tienda',
+            element: withPageSuspense(<MerchandisePage />),
+          },
+        ],
+      },
       {
         element: <ProtectedRoute />,
         children: [
           {
-            path: '/mi-perfil',
-            element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <MemberProfilePage /> </Suspense> ),
-          },
-          {
-            path: '/mi-legajo',
-            element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <MemberLegajoPage /> </Suspense> ),
-          },
-          {
-            path: '/miembros',
-            element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <MembersPage /> </Suspense> ),
-          },
-          {
-            element: <AdminRoute />,
+            element: <MemberSpaceLayout />,
             children: [
               {
-                path: '/admin',
-                element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <AdminPage /> </Suspense> ),
+                path: '/mi-perfil',
+                element: withPageSuspense(<MemberProfilePage />),
+              },
+              {
+                path: '/mi-legajo',
+                element: withPageSuspense(<MemberLegajoPage />),
+              },
+              {
+                path: '/campanas',
+                element: withPageSuspense(<CampaignWorkspace />),
+              },
+              {
+                path: '/miembros',
+                element: withPageSuspense(<MembersPage />),
+              },
+              {
+                element: <AdminRoute />,
+                children: [
+                  {
+                    path: '/admin',
+                    element: withPageSuspense(<AdminPage />),
+                  },
+                ],
               },
             ],
           },
         ],
       },
+      {
+        path: '/ingresar',
+        element: withPageSuspense(<LoginPage />),
+      },
+      {
+        path: '/registro',
+        element: withPageSuspense(<RegisterPage />),
+      },
+      {
+        path: '/verificar-correo',
+        element: withPageSuspense(<VerifyEmailPage />),
+      },
+      {
+        path: '*',
+        element: withPageSuspense(<NotFoundPage />),
+      },
     ],
-  },
-  {
-    path: '/ingresar',
-    element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <LoginPage /> </Suspense> ),
-  },
-  {
-    path: '/registro',
-    element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <RegisterPage /> </Suspense> ),
-  },
-  {
-    path: '/verificar-correo',
-    element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <VerifyEmailPage /> </Suspense> ),
-  },
-  {
-    path: '*',
-    element: ( <Suspense fallback={<p role="status">Cargando página...</p>}> <NotFoundPage /> </Suspense> ),
   },
 ]);

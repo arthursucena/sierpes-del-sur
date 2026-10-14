@@ -10,6 +10,7 @@ export interface AvatarUploadIntent {
   objectPath: string;
   status: AvatarUploadIntentStatus;
   createdAt: Timestamp;
+  provider?: "supabase";
 }
 
 export async function createAvatarUploadIntent(
@@ -24,6 +25,7 @@ export async function createAvatarUploadIntent(
     objectPath,
     status: "pending",
     createdAt: Timestamp.now(),
+    ...(process.env.STORAGE_PROVIDER === "supabase" ? {provider: "supabase" as const} : {}),
   };
 
   await getFirestore()

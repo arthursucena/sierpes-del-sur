@@ -6,6 +6,10 @@ import {completeAvatarDeletionJob} from "./completeAvatarDeletionJob";
 export async function processAvatarDeletionJob(
   deletionJobId: string,
 ): Promise<"completed" | "skipped"> {
+  if (process.env.STORAGE_PROVIDER === "supabase") {
+    const candidate = await getFirestore().collection("avatarDeletionJobs").doc(deletionJobId).get();
+    if (candidate.get("provider") !== "supabase") return "skipped";
+  }
   const claim = await claimAvatarDeletionJob(deletionJobId);
 
   if (!claim) {

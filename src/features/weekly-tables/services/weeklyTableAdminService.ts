@@ -1,4 +1,4 @@
-import { httpsCallable } from 'firebase/functions';
+import { httpsCallable } from '../../../services/firebase/callable';
 
 import { firebaseFunctions } from '../../../services/firebase/functions';
 import type { IsoWeekday, WeeklyTableStatus } from '../types/weeklyTable';
@@ -11,6 +11,12 @@ export interface WeeklyTableAdminUpdate {
   startsAt: string;
   timeZone: string;
   locationName?: string;
+  synopsis?: string;
+  tone?: string;
+  commitment?: string;
+  requirements?: string;
+  ageGuidance?: string;
+  safetyAgreements?: string;
   capacity: number;
   beginnerFriendly: boolean;
   status: WeeklyTableStatus;

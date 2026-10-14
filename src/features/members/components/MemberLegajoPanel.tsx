@@ -1,68 +1,24 @@
+import { formatEventDateTime } from '../../events/utils/eventDateTime';
 import { useEffect, useState } from 'react';
 
+import { getMemberLegajo, type MemberLegajo } from '../services/memberLegajoService';
 import {
-  getMemberLegajo,
-  type MemberLegajo,
-  type MemberLegajoWeeklyTableReservationStatus,
-} from '../services/memberLegajoService';
-import type { ClubRole } from '../types/member';
+  clubRoleLabels as roleLabels,
+  reservationStatusLabels,
+  weekdayLabels,
+} from '../presentation/legajoPresentation';
 
 interface MemberLegajoPanelProps {
   memberId: string;
   onClose: () => void;
 }
 
-const roleLabels: Record<ClubRole, string> = {
-  member: 'Miembro',
-  player: 'Jugador',
-  'game-master': 'Game Master',
-  assistant: 'Asistente',
-  staff: 'Staff',
-  stand: 'Stand',
-  'guest-club': 'Club invitado',
-};
-
-const reservationStatusLabels: Record<
-  MemberLegajoWeeklyTableReservationStatus,
-  string
-> = {
-  pending: 'Pendiente',
-  waitlisted: 'En lista de espera',
-  confirmed: 'Confirmada',
-};
-
 const attendanceSourceLabels = {
   manual: 'Manual',
   rfid: 'RFID',
 } as const;
 
-const weekdayLabels: Record<number, string> = {
-  1: 'Lunes',
-  2: 'Martes',
-  3: 'Miércoles',
-  4: 'Jueves',
-  5: 'Viernes',
-  6: 'Sábado',
-  7: 'Domingo',
-};
-
-function formatEventStart(value: string): string {
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-
-  return new Intl.DateTimeFormat('es-AR', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(date);
-}
-
-export function MemberLegajoPanel({
-  memberId,
-  onClose,
-}: MemberLegajoPanelProps) {
+export function MemberLegajoPanel({ memberId, onClose }: MemberLegajoPanelProps) {
   const [legajo, setLegajo] = useState<MemberLegajo | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -106,9 +62,7 @@ export function MemberLegajoPanel({
       <div>
         <div>
           <p className="eyebrow">Legajo del socio</p>
-          <h2 id="member-legajo-heading">
-            {legajo?.displayName ?? 'Cargando legajo...'}
-          </h2>
+          <h2 id="member-legajo-heading">{legajo?.displayName ?? 'Cargando legajo...'}</h2>
         </div>
 
         <button type="button" onClick={onClose}>
@@ -123,9 +77,7 @@ export function MemberLegajoPanel({
       {!loading && !error && legajo && (
         <>
           <section aria-labelledby="member-legajo-identity-heading">
-            <h3 id="member-legajo-identity-heading">
-              Datos del socio
-            </h3>
+            <h3 id="member-legajo-identity-heading">Datos del socio</h3>
 
             <dl>
               <div>
@@ -135,9 +87,7 @@ export function MemberLegajoPanel({
 
               <div>
                 <dt>Estado</dt>
-                <dd>
-                  {legajo.status === 'active' ? 'Activo' : 'Inactivo'}
-                </dd>
+                <dd>{legajo.status === 'active' ? 'Activo' : 'Inactivo'}</dd>
               </div>
 
               <div>
@@ -148,14 +98,10 @@ export function MemberLegajoPanel({
           </section>
 
           <section aria-labelledby="member-legajo-events-heading">
-            <h3 id="member-legajo-events-heading">
-              Participaciones en eventos
-            </h3>
+            <h3 id="member-legajo-events-heading">Participaciones en eventos</h3>
 
             {legajo.eventParticipations.length === 0 ? (
-              <p>
-                Este socio todavía no tiene participaciones registradas.
-              </p>
+              <p>Este socio todavía no tiene participaciones registradas.</p>
             ) : (
               <table>
                 <thead>
@@ -176,12 +122,8 @@ export function MemberLegajoPanel({
                         <td>
                           <strong>{event.title}</strong>
                         </td>
-                        <td>{formatEventStart(event.startsAt)}</td>
-                        <td>
-                          {participation.roles
-                            .map((role) => roleLabels[role])
-                            .join(', ')}
-                        </td>
+                        <td>{formatEventDateTime(event.startsAt, event.timeZone)}</td>
+                        <td>{participation.roles.map((role) => roleLabels[role]).join(', ')}</td>
                         <td>{event.locationName ?? '—'}</td>
                       </tr>
                     );
@@ -192,14 +134,10 @@ export function MemberLegajoPanel({
           </section>
 
           <section aria-labelledby="member-legajo-attendances-heading">
-            <h3 id="member-legajo-attendances-heading">
-              Asistencias a mesas semanales
-            </h3>
+            <h3 id="member-legajo-attendances-heading">Asistencias a mesas semanales</h3>
 
             {legajo.weeklyTableAttendances.length === 0 ? (
-              <p>
-                Este socio todavía no tiene asistencias registradas.
-              </p>
+              <p>Este socio todavía no tiene asistencias registradas.</p>
             ) : (
               <table>
                 <thead>
@@ -237,14 +175,10 @@ export function MemberLegajoPanel({
           </section>
 
           <section aria-labelledby="member-legajo-reservations-heading">
-            <h3 id="member-legajo-reservations-heading">
-              Reservas de mesas semanales
-            </h3>
+            <h3 id="member-legajo-reservations-heading">Reservas de mesas semanales</h3>
 
             {legajo.weeklyTableReservations.length === 0 ? (
-              <p>
-                Este socio no tiene reservas activas de mesas semanales.
-              </p>
+              <p>Este socio no tiene reservas activas de mesas semanales.</p>
             ) : (
               <table>
                 <thead>
@@ -271,9 +205,7 @@ export function MemberLegajoPanel({
                           {weekdayLabels[table.weekday]} {table.startsAt}
                         </td>
                         <td>{table.gameMasterName}</td>
-                        <td>
-                          {reservationStatusLabels[reservation.status]}
-                        </td>
+                        <td>{reservationStatusLabels[reservation.status]}</td>
                         <td>{table.locationName ?? '—'}</td>
                       </tr>
                     );

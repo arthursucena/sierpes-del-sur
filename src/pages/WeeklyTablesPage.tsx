@@ -1,20 +1,23 @@
+import { filterWeeklyTables } from '../features/weekly-tables/utils/filterWeeklyTables';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { useAccount } from '../features/auth/hooks/useAccount';
 import { useAuth } from '../features/auth/hooks/useAuth';
 import { usePublicWeeklyTables } from '../features/weekly-tables/hooks/usePublicWeeklyTables';
 import { useTableReservationRequest } from '../features/weekly-tables/hooks/useTableReservationRequest';
-import {
-  getAvailableSeats,
-  isWeeklyTableFull,
-} from '../features/weekly-tables/utils/reservationAvailability';
-import { formatWeeklyTableSchedule } from '../features/weekly-tables/utils/weeklyTableSchedule';
+import { isWeeklyTableFull } from '../features/weekly-tables/utils/reservationAvailability';
+import { WeeklyTableSheet } from '../features/weekly-tables/components/WeeklyTableSheet';
 
 export function WeeklyTablesPage() {
+  const [search, setSearch] = useState('');
+  const [system, setSystem] = useState('');
+  const [beginnersOnly, setBeginnersOnly] = useState(false);
+  const [seatsOnly, setSeatsOnly] = useState(false);
   const { user } = useAuth();
   const { account } = useAccount();
   const isMember = account?.role === 'member' && Boolean(account.memberId);
-  const { weeklyTables, loading, error } = usePublicWeeklyTables();
+  const { weeklyTables, loading, error, retry } = usePublicWeeklyTables();
   const {
     submittingTableId,
     feedbackTableId,
@@ -27,18 +30,31 @@ export function WeeklyTablesPage() {
     getReservationStatus,
   } = useTableReservationRequest(
     user?.uid ?? null,
-    account?.role === 'member' ? account.memberId ?? null : null,
+    account?.role === 'member' ? (account.memberId ?? null) : null,
   );
+
+  const systems = useMemo(
+    () => [...new Set(weeklyTables.map((table) => table.system))].sort(),
+    [weeklyTables],
+  );
+  const filteredTables = filterWeeklyTables(weeklyTables, {
+    search,
+    system,
+    beginnersOnly,
+    seatsOnly,
+  });
 
   return (
     <main className="page-shell weekly-page">
       <header className="weekly-hero">
         <div className="weekly-hero__content">
           <p className="weekly-hero__eyebrow">SIERPES DEL SUR / EXPERIENCIAS</p>
-          <h1>Mesas semanales<span className="weekly-hero__period">.</span></h1>
+          <h1>
+            Mesas semanales<span className="weekly-hero__period">.</span>
+          </h1>
           <p className="weekly-hero__description">
-            Cada mesa es una historia por descubrir. Encontrá tu próxima
-            aventura, conocé a quienes la dirigen y sumate a jugar.
+            Consultá el sistema, el horario y quién dirige cada partida. Elegí una mesa y solicitá
+            tu lugar.
           </p>
           <div className="weekly-hero__footer">
             <span>HISTORIAS COMPARTIDAS</span>
@@ -49,7 +65,16 @@ export function WeeklyTablesPage() {
 
       {loading && <p className="intro">Cargando mesas...</p>}
 
-      {!loading && error && <p className="form-error">{error}</p>}
+      {!loading && error && (
+        <div className="weekly-load-error">
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+          <button type="button" onClick={retry}>
+            Volver a intentar
+          </button>
+        </div>
+      )}
 
       {!loading && !error && weeklyTables.length === 0 && (
         <p className="intro">No hay mesas abiertas por el momento.</p>
@@ -66,165 +91,158 @@ export function WeeklyTablesPage() {
               {weeklyTables.length} {weeklyTables.length === 1 ? 'mesa abierta' : 'mesas abiertas'}
             </span>
           </div>
+          <form className="weekly-filters" onSubmit={(event) => event.preventDefault()}>
+            <label>
+              Buscar mesa
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Título, sistema o director/a"
+              />
+            </label>
+            <label>
+              Sistema
+              <select value={system} onChange={(event) => setSystem(event.target.value)}>
+                <option value="">Todos los sistemas</option>
+                {systems.map((name) => (
+                  <option key={name}>{name}</option>
+                ))}
+              </select>
+            </label>
+            <label className="weekly-filter-check">
+              <input
+                type="checkbox"
+                checked={beginnersOnly}
+                onChange={(event) => setBeginnersOnly(event.target.checked)}
+              />{' '}
+              Para principiantes
+            </label>
+            <label className="weekly-filter-check">
+              <input
+                type="checkbox"
+                checked={seatsOnly}
+                onChange={(event) => setSeatsOnly(event.target.checked)}
+              />{' '}
+              Con lugares disponibles
+            </label>
+            <button
+              type="button"
+              onClick={() => {
+                setSearch('');
+                setSystem('');
+                setBeginnersOnly(false);
+                setSeatsOnly(false);
+              }}
+            >
+              Limpiar filtros
+            </button>
+          </form>
+          <p className="weekly-filter-results" role="status">
+            {filteredTables.length}{' '}
+            {filteredTables.length === 1 ? 'mesa encontrada' : 'mesas encontradas'}
+          </p>
+          {filteredTables.length === 0 && (
+            <p>No hay mesas que coincidan. Probá cambiar los filtros.</p>
+          )}
           <div className="weekly-grid">
-          {weeklyTables.map((weeklyTable) => {
-            const availableSeats = getAvailableSeats(
-              weeklyTable.capacity,
-              weeklyTable.confirmedCount,
-            );
-            const full = isWeeklyTableFull(weeklyTable.capacity, weeklyTable.confirmedCount);
-            const reservationStatus = getReservationStatus(weeklyTable.id);
-            const systemName = weeklyTable.system.toLowerCase();
-            const atmosphere = systemName.includes('cthulhu')
-              ? 'cosmic'
-              : systemName.includes('dungeons') || systemName.includes('dragons')
-                ? 'fantasy'
-                : systemName.includes('vampiro') || systemName.includes('vampire')
-                  ? 'gothic'
-                  : 'classic';
+            {filteredTables.map((weeklyTable) => {
+              const full = isWeeklyTableFull(weeklyTable.capacity, weeklyTable.confirmedCount);
+              const reservationStatus = getReservationStatus(weeklyTable.id);
 
-            return (
-              <article className={`weekly-card weekly-card--${atmosphere}`} key={weeklyTable.id}>
-                <div className="weekly-card__top">
-                  <div className="weekly-card__identity">
-                    <span className="weekly-card__index">SIERPES / MESA SEMANAL</span>
-                    <span className="weekly-card__art" aria-hidden="true">
-                      {atmosphere === 'cosmic'
-                        ? '✦'
-                        : atmosphere === 'fantasy'
-                          ? '◇'
-                          : atmosphere === 'gothic'
-                            ? '✧'
-                            : '◈'}
-                    </span>
-                  </div>
-                  <span className={full ? 'weekly-card__availability is-full' : 'weekly-card__availability'}>
-                    {full
-                      ? 'Mesa completa'
-                      : `${availableSeats} ${availableSeats === 1 ? 'lugar disponible' : 'lugares disponibles'}`}
-                  </span>
-                </div>
-                <div className="weekly-card__body">
-                <p className="weekly-card__system">{weeklyTable.system}</p>
-                <h3 className="weekly-card__title">{weeklyTable.title}</h3>
+              return (
+                <WeeklyTableSheet table={weeklyTable} key={weeklyTable.id}>
+                  {!user && (
+                    <Link className="weekly-card__button" to="/ingresar">
+                      Ingresar para reservar
+                    </Link>
+                  )}
 
-                <dl className="weekly-card__details">
-                  <div>
-                    <dt>Director/a</dt>
-                    <dd>{weeklyTable.gameMasterName}</dd>
-                  </div>
+                  {user &&
+                    isMember &&
+                    !loadingReservations &&
+                    !reservationsLoadFailed &&
+                    (reservationStatus === null || reservationStatus === 'cancelled') && (
+                      <button
+                        className="weekly-card__button"
+                        type="button"
+                        disabled={submittingTableId !== null}
+                        onClick={() => void requestReservation(weeklyTable.id)}
+                      >
+                        {submittingTableId === weeklyTable.id
+                          ? 'Enviando...'
+                          : full
+                            ? 'Entrar en lista de espera'
+                            : 'Solicitar lugar'}
+                      </button>
+                    )}
 
-                  <div>
-                    <dt>Horario</dt>
-                    <dd>{formatWeeklyTableSchedule(weeklyTable.weekday, weeklyTable.startsAt)}</dd>
-                  </div>
-
-                  {weeklyTable.locationName && (
+                  {user && isMember && loadingReservations && !reservationsLoadFailed && (
+                    <p>Consultando tu reserva...</p>
+                  )}
+                  {user && isMember && reservationsLoadFailed && (
                     <div>
-                      <dt>Lugar</dt>
-                      <dd>{weeklyTable.locationName}</dd>
+                      <p className="form-error">No pudimos consultar tus reservas.</p>
+                      <button type="button" onClick={retryReservations}>
+                        Reintentar
+                      </button>
                     </div>
                   )}
 
-                  <div>
-                    <dt>Modalidad</dt>
-                    <dd>Reserva con confirmación</dd>
-                  </div>
+                  {reservationStatus === 'pending' && (
+                    <p className="weekly-card__status weekly-card__status--pending">
+                      Solicitud pendiente. Revisá el estado aquí o en Mi perfil; la administración debe confirmar tu lugar.
+                    </p>
+                  )}
 
-                  <div>
-                    <dt>Principiantes</dt>
-                    <dd>
-                      {weeklyTable.beginnerFriendly ? 'Bienvenidos' : 'Experiencia recomendada'}
-                    </dd>
-                  </div>
-                </dl>
+                  {reservationStatus === 'confirmed' && (
+                    <p className="weekly-card__status weekly-card__status--confirmed">
+                      Lugar confirmado.
+                    </p>
+                  )}
 
-                {!user && <Link className="weekly-card__button" to="/ingresar">Ingresar para reservar</Link>}
+                  {reservationStatus === 'waitlisted' && (
+                    <p className="weekly-card__status weekly-card__status--waitlisted">
+                      Estás en lista de espera.
+                    </p>
+                  )}
 
-                {user &&
-                  isMember &&
-                  !loadingReservations &&
-                  !reservationsLoadFailed &&
-                  (reservationStatus === null || reservationStatus === 'cancelled') && (
-                  <button
-                    className="weekly-card__button"
-                    type="button"
-                    disabled={submittingTableId !== null}
-                    onClick={() => void requestReservation(weeklyTable.id)}
-                  >
-                    {submittingTableId === weeklyTable.id
-                      ? 'Enviando...'
-                      : full
-                        ? 'Entrar en lista de espera'
-                        : 'Solicitar lugar'}
-                  </button>
-                )}
+                  {reservationStatus === 'cancelled' && (
+                    <p className="weekly-card__status weekly-card__status--cancelled">
+                      Solicitud cancelada.
+                    </p>
+                  )}
 
-                {user && isMember && loadingReservations && !reservationsLoadFailed && (
-                  <p>Consultando tu reserva...</p>
-                )}
-                {user && isMember && reservationsLoadFailed && (
-                  <div>
-                    <p className="form-error">No pudimos consultar tus reservas.</p>
-                    <button type="button" onClick={retryReservations}>
-                      Reintentar
-                    </button>
-                  </div>
-                )}
+                  {full && reservationStatus === null && (
+                    <p className="weekly-card__note">
+                      Mesa completa. Los miembros pueden entrar en lista de espera; eso no confirma un lugar.
+                    </p>
+                  )}
 
-                {reservationStatus === 'pending' && (
-                  <p className="weekly-card__status weekly-card__status--pending">
-                    Solicitud pendiente de confirmación.
-                  </p>
-                )}
+                  {feedbackTableId === weeklyTable.id && reservationError && (
+                    <p className="form-error">{reservationError}</p>
+                  )}
 
-                {reservationStatus === 'confirmed' && (
-                  <p className="weekly-card__status weekly-card__status--confirmed">
-                    Lugar confirmado.
-                  </p>
-                )}
+                  {feedbackTableId === weeklyTable.id &&
+                    result?.status === 'pending' &&
+                    !result.created && <p>Ya tenés una solicitud pendiente para esta mesa.</p>}
 
-                {reservationStatus === 'waitlisted' && (
-                  <p className="weekly-card__status weekly-card__status--waitlisted">
-                    Estás en lista de espera.
-                  </p>
-                )}
+                  {feedbackTableId === weeklyTable.id &&
+                    result?.status === 'pending' &&
+                    result.created && (
+                      <p>Solicitud enviada. Podés seguir el estado aquí o en Mi perfil. Tu lugar queda reservado cuando figure como confirmado.</p>
+                    )}
 
-                {reservationStatus === 'cancelled' && (
-                  <p className="weekly-card__status weekly-card__status--cancelled">
-                    Solicitud cancelada.
-                  </p>
-                )}
+                  {feedbackTableId === weeklyTable.id && result?.status === 'confirmed' && (
+                    <p>Tu lugar en esta mesa ya está confirmado.</p>
+                  )}
 
-                {full && reservationStatus === null && (
-                  <p className="weekly-card__note">
-                    Podés solicitar un lugar. La administración revisará tu pedido.
-                  </p>
-                )}
-
-                {feedbackTableId === weeklyTable.id && reservationError && (
-                  <p className="form-error">{reservationError}</p>
-                )}
-
-                {feedbackTableId === weeklyTable.id &&
-                  result?.status === 'pending' &&
-                  !result.created && <p>Ya tenés una solicitud pendiente para esta mesa.</p>}
-
-                {feedbackTableId === weeklyTable.id && result?.status === 'pending' && result.created && (
-                  <p>Solicitud enviada. La administración revisará tu pedido.</p>
-                )}
-
-                {feedbackTableId === weeklyTable.id && result?.status === 'confirmed' && (
-                  <p>Tu lugar en esta mesa ya está confirmado.</p>
-                )}
-
-                {feedbackTableId === weeklyTable.id && result?.status === 'waitlisted' && (
-                  <p>Ya estás en la lista de espera de esta mesa.</p>
-                )}
-                </div>
-              </article>
-            );
-          })}
+                  {feedbackTableId === weeklyTable.id && result?.status === 'waitlisted' && (
+                    <p>Ya estás en la lista de espera de esta mesa.</p>
+                  )}
+                </WeeklyTableSheet>
+              );
+            })}
           </div>
         </section>
       )}
