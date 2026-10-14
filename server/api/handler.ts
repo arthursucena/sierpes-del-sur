@@ -86,7 +86,7 @@ export function createApiHandler(
       : routeSegment;
     const name = forcedOperation ?? routeName;
     const storage = ['uploadMyAvatar', 'getMemberAvatar', 'attachLibraryPdf'];
-    const operation = Object.hasOwn(operations, name) ? operations[name] : undefined;
+    const operation = Object.prototype.hasOwnProperty.call(operations, name) ? operations[name] : undefined;
     if (!operation && !storage.includes(name)) return failure('not-found', 'La operación no existe.', 404);
     const origin = request.headers.get('origin');
     if (origin && origin !== new URL(request.url).origin) {

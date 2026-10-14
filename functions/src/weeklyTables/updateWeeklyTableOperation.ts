@@ -175,7 +175,7 @@ export async function handleUpdateWeeklyTable(
     weekday,
     startsAt,
     timeZone,
-    ...(locationName !== undefined ? {locationName} : {}),
+    ...(typeof locationName === "string" ? {locationName} : {}),
     capacity,
     beginnerFriendly,
     status,

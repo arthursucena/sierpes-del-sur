@@ -48,7 +48,19 @@ export function parseAvatarUpload(
     throw new Error("INVALID_AVATAR_REQUEST");
   }
 
-  const bytes = Buffer.from(value.base64, "base64");
+  const base64 = value.base64;
+  const mimeType = value.mimeType;
+  const expectedVersion = value.expectedVersion;
+
+  if (
+    typeof base64 !== "string" ||
+    typeof mimeType !== "string" ||
+    !(expectedVersion === null || typeof expectedVersion === "string")
+  ) {
+    throw new Error("INVALID_AVATAR_REQUEST");
+  }
+
+  const bytes = Buffer.from(base64, "base64");
 
   if (
     bytes.length === 0 ||
@@ -59,7 +71,7 @@ export function parseAvatarUpload(
 
   return {
     bytes,
-    mimeType: value.mimeType,
-    expectedVersion: value.expectedVersion,
+    mimeType,
+    expectedVersion,
   };
 }
