@@ -264,8 +264,8 @@ function parseMemberLegajo(data: GetMemberLegajoResult): MemberLegajo {
   };
 }
 
-export async function getMyMemberLegajo(): Promise<MemberLegajo> {
-  return parseMemberLegajo(await readMemberLegajo());
+export async function getMyMemberLegajo(memberId?: string): Promise<MemberLegajo> {
+  return parseMemberLegajo(await readMemberLegajo(undefined, memberId));
 }
 
 export async function getMemberLegajo(memberId: string): Promise<MemberLegajo> {

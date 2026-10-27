@@ -11,7 +11,7 @@ export interface UseMyMemberProfileResult {
   error: string | null;
 }
 
-export function useMyMemberProfile(): UseMyMemberProfileResult {
+export function useMyMemberProfile(memberId: string): UseMyMemberProfileResult {
   const [memberProfile, setMemberProfile] = useState<MyMemberProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -21,7 +21,7 @@ export function useMyMemberProfile(): UseMyMemberProfileResult {
 
     async function loadProfile() {
       try {
-        const result = await getMyMemberProfile();
+        const result = await getMyMemberProfile(memberId);
 
         if (!active) {
           return;
@@ -50,7 +50,7 @@ export function useMyMemberProfile(): UseMyMemberProfileResult {
     return () => {
       active = false;
     };
-  }, []);
+  }, [memberId]);
 
   return {
     memberProfile,

@@ -9,19 +9,19 @@ import { useMyMemberProfile } from '../features/members/hooks/useMyMemberProfile
 
 export function MemberProfilePage() {
   return (
-    <MemberIdentityGate>{(memberId) => <LinkedMemberProfile key={memberId} />}</MemberIdentityGate>
+    <MemberIdentityGate>{(memberId) => <LinkedMemberProfile key={memberId} memberId={memberId} />}</MemberIdentityGate>
   );
 }
 
-function LinkedMemberProfile() {
+function LinkedMemberProfile({ memberId }: { memberId: string }) {
   const [saved, setSaved] = useState<null | {
     memberId: string;
     profile: import('../features/members/services/memberProfileService').MemberSocialProfile;
   }>(null);
 
-  const { memberProfile, loading: profileLoading, error: profileError } = useMyMemberProfile();
+  const { memberProfile, loading: profileLoading, error: profileError } = useMyMemberProfile(memberId);
 
-  const { legajo, loading: legajoLoading, error: legajoError } = useMyMemberLegajo();
+  const { legajo, loading: legajoLoading, error: legajoError } = useMyMemberLegajo(memberId);
 
   if (profileLoading || legajoLoading) {
     return <main className="page-shell">Cargando tu espacio...</main>;

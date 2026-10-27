@@ -5,12 +5,12 @@ import { MemberLegajoView } from '../features/members/components/MemberLegajoVie
 
 export function MemberLegajoPage() {
   return (
-    <MemberIdentityGate>{(memberId) => <LinkedMemberLegajo key={memberId} />}</MemberIdentityGate>
+    <MemberIdentityGate>{(memberId) => <LinkedMemberLegajo key={memberId} memberId={memberId} />}</MemberIdentityGate>
   );
 }
 
-function LinkedMemberLegajo() {
-  const { legajo, loading, error } = useMyMemberLegajo();
+function LinkedMemberLegajo({ memberId }: { memberId: string }) {
+  const { legajo, loading, error } = useMyMemberLegajo(memberId);
 
   if (loading) {
     return <main className="member-access">Cargando legajo...</main>;

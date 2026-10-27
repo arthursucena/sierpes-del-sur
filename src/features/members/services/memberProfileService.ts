@@ -165,8 +165,8 @@ function parseMyMemberProfile(value: unknown): MyMemberProfile {
   };
 }
 
-export async function getMyMemberProfile(): Promise<MyMemberProfile> {
-  return parseMyMemberProfile(await readMyMemberProfile());
+export async function getMyMemberProfile(memberId?: string): Promise<MyMemberProfile> {
+  return parseMyMemberProfile(await readMyMemberProfile(memberId));
 }
 
 export async function updateMyMemberProfile(

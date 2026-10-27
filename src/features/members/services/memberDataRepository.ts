@@ -18,15 +18,47 @@ import { buildMemberActivity } from '../../../../functions/src/domain/parseMembe
 import { projectMemberLegajo } from '../../../../functions/src/domain/projectMemberLegajo';
 import type { MemberSocialProfile } from './memberProfileService';
 
-async function identity(target?: string) {
+type MemberIdentity = Awaited<ReturnType<typeof loadIdentity>>;
+
+const pendingIdentities = new Map<string, Promise<MemberIdentity>>();
+
+function identity(target?: string, ownMemberId?: string): Promise<MemberIdentity> {
+  const user = firebaseAuth.currentUser;
+  if (!user?.emailVerified) {
+    return Promise.reject(new Error('MEMBER_IDENTITY_REQUIRED'));
+  }
+
+  const key = `${user.uid}:${target ?? ''}:${ownMemberId ?? ''}`;
+  const existing = pendingIdentities.get(key);
+  if (existing) return existing;
+
+  const pending = loadIdentity(target, ownMemberId);
+  pendingIdentities.set(key, pending);
+
+  void pending.then(
+    () => {
+      if (pendingIdentities.get(key) === pending) pendingIdentities.delete(key);
+    },
+    () => {
+      if (pendingIdentities.get(key) === pending) pendingIdentities.delete(key);
+    },
+  );
+
+  return pending;
+}
+
+async function loadIdentity(target?: string, ownMemberId?: string) {
   const user = firebaseAuth.currentUser;
   if (!user?.emailVerified) throw new Error('MEMBER_IDENTITY_REQUIRED');
-  const account = await getDoc(doc(firestore, 'accounts', user.uid));
-  const role = account.get('role');
-  const memberId: unknown = target ?? account.get('memberId');
+  const account = ownMemberId && !target
+    ? null
+    : await getDoc(doc(firestore, 'accounts', user.uid));
+  const role = account?.get('role');
+  const memberId: unknown = ownMemberId && !target
+    ? ownMemberId
+    : target ?? account?.get('memberId');
   if (
-    !account.exists() ||
-    !['member', 'admin'].includes(role) ||
+    (account !== null && (!account.exists() || !['member', 'admin'].includes(role))) ||
     typeof memberId !== 'string' ||
     !/^[A-Za-z0-9_-]{1,150}$/.test(memberId) ||
     (target && role !== 'admin')
@@ -42,8 +74,8 @@ function assertCurrentUser(uid: string) {
   }
 }
 
-export async function readMyMemberProfile() {
-  const { uid, memberId } = await identity();
+export async function readMyMemberProfile(ownMemberId?: string) {
+  const { uid, memberId } = await identity(undefined, ownMemberId);
   const snapshot = await getDoc(doc(firestore, 'memberProfiles', memberId));
   const profile = snapshot.exists()
     ? normalizeMemberProfile(snapshot.data())
@@ -67,8 +99,8 @@ export async function saveMyMemberProfile(value: MemberSocialProfile) {
 }
 
 /** Read institutional facts; ownership is enforced by Firestore rules. */
-export async function readMemberLegajo(target?: string) {
-  const { uid, memberId, member } = await identity(target);
+export async function readMemberLegajo(target?: string, ownMemberId?: string) {
+  const { uid, memberId, member } = await identity(target, ownMemberId);
   const activities = await getDocs(
     query(collection(firestore, 'memberActivityEvents'), where('memberId', '==', memberId)),
   );

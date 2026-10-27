@@ -11,7 +11,7 @@ export interface UseMyMemberLegajoResult {
   error: string | null;
 }
 
-export function useMyMemberLegajo(): UseMyMemberLegajoResult {
+export function useMyMemberLegajo(memberId: string): UseMyMemberLegajoResult {
   const [legajo, setLegajo] = useState<MemberLegajo | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -21,7 +21,7 @@ export function useMyMemberLegajo(): UseMyMemberLegajoResult {
 
     async function loadLegajo() {
       try {
-        const result = await getMyMemberLegajo();
+        const result = await getMyMemberLegajo(memberId);
 
         if (!active) {
           return;
@@ -50,7 +50,7 @@ export function useMyMemberLegajo(): UseMyMemberLegajoResult {
     return () => {
       active = false;
     };
-  }, []);
+  }, [memberId]);
 
   return {
     legajo,

@@ -44,6 +44,108 @@ afterAll(async () => {
   await env?.cleanup();
 });
 describe('member data repository without Functions', () => {
+  it('loads own profile and legajo using the linked member identity', async () => {
+    state.auth.currentUser = { uid: 'owner', emailVerified: true };
+
+    const [profile, legajo] = await Promise.all([
+      repository.readMyMemberProfile('member-one'),
+      repository.readMemberLegajo(undefined, 'member-one'),
+    ]);
+
+    expect(profile.memberId).toBe('member-one');
+    expect(legajo.memberId).toBe('member-one');
+    expect(legajo.displayName).toBe('Socio Demo');
+  });
+
+  it('rejects a different member identity through Firestore rules', async () => {
+    state.auth.currentUser = { uid: 'owner', emailVerified: true };
+
+    await env.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'members', 'member-two'), {
+        displayName: 'Otro Socio',
+        email: 'other@example.invalid',
+        status: 'active',
+        joinedAt: '2026-10-13',
+      });
+    });
+
+    await expect(
+      repository.readMyMemberProfile('member-two'),
+    ).rejects.toThrow();
+
+    await expect(
+      repository.readMemberLegajo(undefined, 'member-two'),
+    ).rejects.toThrow();
+  });
+
+  it('rejects an optimized read if the authenticated user changes', async () => {
+    state.auth.currentUser = { uid: 'owner', emailVerified: true };
+
+    const pending = repository.readMyMemberProfile('member-one');
+    state.auth.currentUser = { uid: 'another-user', emailVerified: true };
+
+    await expect(pending).rejects.toThrow('MEMBER_IDENTITY_CHANGED');
+
+    state.auth.currentUser = { uid: 'owner', emailVerified: true };
+  });
+
+  it('rejects optimized reads when email verification is revoked', async () => {
+    state.auth.currentUser = { uid: 'owner', emailVerified: true };
+
+    const pending = repository.readMemberLegajo(undefined, 'member-one');
+    state.auth.currentUser = { uid: 'owner', emailVerified: false };
+
+    await expect(pending).rejects.toThrow('MEMBER_IDENTITY_CHANGED');
+
+    await expect(
+      repository.readMyMemberProfile('member-one'),
+    ).rejects.toThrow('MEMBER_IDENTITY_REQUIRED');
+
+    state.auth.currentUser = { uid: 'owner', emailVerified: true };
+  });
+
+  it('loads profile and legajo concurrently for the same member', async () => {
+    state.auth.currentUser = { uid: 'owner', emailVerified: true };
+
+    const [profile, legajo] = await Promise.all([
+      repository.readMyMemberProfile(),
+      repository.readMemberLegajo(),
+    ]);
+
+    expect(profile.memberId).toBe('member-one');
+    expect(legajo.memberId).toBe(profile.memberId);
+    expect(legajo.displayName).toBe('Socio Demo');
+  });
+
+  it('rejects access when the signed-in identity changes', async () => {
+    state.auth.currentUser = { uid: 'owner', emailVerified: true };
+
+    const pending = repository.readMyMemberProfile();
+    state.auth.currentUser = { uid: 'another-user', emailVerified: true };
+
+    await expect(pending).rejects.toThrow('MEMBER_IDENTITY_CHANGED');
+
+    state.auth.currentUser = { uid: 'owner', emailVerified: true };
+    const recovered = await repository.readMyMemberProfile();
+    expect(recovered.memberId).toBe('member-one');
+  });
+
+  it('does not reuse an identity after verification is revoked', async () => {
+    state.auth.currentUser = { uid: 'owner', emailVerified: true };
+
+    const pending = repository.readMyMemberProfile();
+    state.auth.currentUser = { uid: 'owner', emailVerified: false };
+
+    await expect(pending).rejects.toThrow('MEMBER_IDENTITY_CHANGED');
+
+    await expect(repository.readMyMemberProfile()).rejects.toThrow(
+      'MEMBER_IDENTITY_REQUIRED',
+    );
+
+    state.auth.currentUser = { uid: 'owner', emailVerified: true };
+  });
+
+
   it('loads default profile and a genuine empty legajo', async () => {
     const profile = await repository.readMyMemberProfile();
     expect(profile.memberId).toBe('member-one');
