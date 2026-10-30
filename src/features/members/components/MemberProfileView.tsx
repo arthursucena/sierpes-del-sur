@@ -10,21 +10,25 @@ import {
 } from '../presentation/legajoPresentation';
 
 interface MemberProfileViewProps {
-  legajo: MemberLegajo;
+  legajo: MemberLegajo | null;
+  legajoLoading: boolean;
+  legajoError: string | null;
   profile: MemberSocialProfile;
   avatar: ReactNode;
   editor: ReactNode;
 }
 
-export function MemberProfileView({ legajo, profile, avatar, editor }: MemberProfileViewProps) {
-  const name = profile.publicName || legajo.displayName;
+export function MemberProfileView({ legajo, legajoLoading, legajoError, profile, avatar, editor }: MemberProfileViewProps) {
+  const name = profile.publicName || legajo?.displayName || 'Tu perfil';
   return (
     <main className="page-shell member-home">
       <header className="member-home__masthead">
         <span>LA GUARIDA / TU ESPACIO</span>
-        <span className={`member-state member-state--${legajo.status}`}>
-          {legajo.status === 'active' ? 'Socio activo' : 'Socio inactivo'}
-        </span>
+        {legajo && (
+          <span className={`member-state member-state--${legajo.status}`}>
+            {legajo.status === 'active' ? 'Socio activo' : 'Socio inactivo'}
+          </span>
+        )}
       </header>
       <section className="member-home__identity" aria-labelledby="member-name">
         <div className="member-portrait">
@@ -37,7 +41,7 @@ export function MemberProfileView({ legajo, profile, avatar, editor }: MemberPro
             <h1 id="member-name">{name}</h1>
             {editor}
           </div>
-          {name !== legajo.displayName && <p className="member-real-name">{legajo.displayName}</p>}
+          {legajo && name !== legajo.displayName && <p className="member-real-name">{legajo.displayName}</p>}
           <p className="intro">
             {profile.bio ||
               'Este espacio es tuyo. Sumá tu biografía y los sistemas que más te gusta jugar.'}
@@ -49,6 +53,17 @@ export function MemberProfileView({ legajo, profile, avatar, editor }: MemberPro
           </ul>
         </div>
       </section>
+      {!legajo && (
+        <section className="member-panel" role={legajoLoading ? 'status' : 'alert'}>
+          <p>
+            {legajoLoading
+              ? 'Cargando tu actividad...'
+              : legajoError ?? 'No pudimos cargar tu legajo.'}
+          </p>
+        </section>
+      )}
+      {legajo && (
+        <>
       <dl className="member-home__summary">
         <div>
           <dt>Socio desde</dt>
@@ -165,6 +180,8 @@ export function MemberProfileView({ legajo, profile, avatar, editor }: MemberPro
           <Link to="/mi-legajo">Consultar el registro completo</Link>
         </section>
       </div>
+        </>
+      )}
     </main>
   );
 }

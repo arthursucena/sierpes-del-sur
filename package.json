@@ -19,7 +19,7 @@
   "dependencies": {
     "@supabase/storage-js": "^2.117.3",
     "firebase": "^12.19.0",
-    "firebase-admin": "^14.5.0",
+    "firebase-admin": "13.10.0",
     "firebase-functions": "^7.4.0",
     "pdfjs-dist": "^6.4.299",
     "react": "^19.2.8",

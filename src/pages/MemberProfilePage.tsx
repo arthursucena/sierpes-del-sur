@@ -23,17 +23,17 @@ function LinkedMemberProfile({ memberId }: { memberId: string }) {
 
   const { legajo, loading: legajoLoading, error: legajoError } = useMyMemberLegajo(memberId);
 
-  if (profileLoading || legajoLoading) {
+  if (profileLoading) {
     return <main className="page-shell">Cargando tu espacio...</main>;
   }
 
-  if (profileError || !memberProfile || legajoError || !legajo) {
+  if (profileError || !memberProfile) {
     return (
       <main className="member-access">
         <p className="eyebrow">LA GUARIDA</p>
         <h1>Mi perfil</h1>
         <p className="form-error" role="alert">
-          {profileError ?? legajoError ?? 'No pudimos cargar tu espacio.'}
+          {profileError ?? 'No pudimos cargar tu espacio.'}
         </p>
         <p>Revisá la conexión o volvé a intentar más tarde.</p>
       </main>
@@ -42,11 +42,13 @@ function LinkedMemberProfile({ memberId }: { memberId: string }) {
 
   const profile =
     saved?.memberId === memberProfile.memberId ? saved.profile : memberProfile.profile;
-  const socialName = profile.publicName || legajo.displayName;
+  const socialName = profile.publicName || legajo?.displayName || 'S';
 
   return (
     <MemberProfileView
       legajo={legajo}
+      legajoLoading={legajoLoading}
+      legajoError={legajoError}
       profile={profile}
       avatar={
         <MemberAvatarEditor
